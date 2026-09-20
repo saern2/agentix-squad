@@ -1,0 +1,21 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import ts from 'typescript';
+import { createRequire } from 'node:module';
+const require=createRequire(import.meta.url);
+function load(file,modules={}){const out={};new Function('require','exports',ts.transpileModule(fs.readFileSync(file,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS}}).outputText)(name=>modules[name]??require(name),out);return out;}
+const app=load('lib/application.ts');
+const valid={submissionId:crypto.randomUUID(),firstName:'Test',lastName:'Learner',phone:'+92 300 1234567',country:'Pakistan',email:'TEST@example.com',pathway:'scholarship',scholarshipReason:'A scholarship would allow me to develop practical skills with a learning community.',role:'Student',experience:'Just starting',motivation:'I want to learn alongside others and share thoughtful practical experiments.',goals:'I want to understand AI tools and build a consistent learning practice.',example:'I practiced a new skill and used feedback to improve how I approached it.',contribution:'I can share my notes and help other learners understand what I discover.',commitment:'1–2 hours',consent:true};
+assert.equal(app.applicationSchema.parse(valid).email,'test@example.com');
+for(const patch of [{firstName:''},{lastName:''},{phone:'123'},{country:''},{email:'wrong'},{scholarshipReason:''},{consent:false},{pathway:'unknown'}])assert.equal(app.applicationSchema.safeParse({...valid,...patch}).success,false,JSON.stringify(patch));
+assert.equal(app.applicationSchema.safeParse({...valid,pathway:'paid',scholarshipReason:''}).success,true);
+let allowed=false,selected={name:'Test Learner',email:'test@example.com',pathway:'scholarship',status:'scholarship_selected'};
+const db={prepare:()=>({bind:()=>({first:async()=>selected})})};
+const route=load('app/api/admin/scholarship-email/route.ts',{'@/lib/data':{isAdmin:async()=>allowed,database:()=>db},'@/lib/scholarship-email':load('lib/scholarship-email.ts')});
+const request=new Request('https://example.test/api/admin/scholarship-email?id='+valid.submissionId);
+assert.equal((await route.GET(request)).status,403);allowed=true;
+selected={...selected,status:'new'};assert.equal((await route.GET(request)).status,409);
+selected={...selected,status:'scholarship_selected',pathway:'paid'};assert.equal((await route.GET(request)).status,409);
+selected={...selected,pathway:'scholarship'};const draft=await route.GET(request);assert.equal(draft.status,200);assert.equal((await draft.json()).to,valid.email.toLowerCase());
+const eml=await route.GET(new Request(request.url+'&download=1'));assert.equal(eml.headers.get('Cache-Control'),'no-store');assert.match(await eml.text(),/X-Unsent: 1/);
+console.log('Passed: both pathways, required scholarship contacts and reason, and owner-only selection email drafts.');
