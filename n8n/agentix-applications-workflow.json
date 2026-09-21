@@ -1,0 +1,193 @@
+{
+  "name": "Agentix Squad · Applications → Google Sheets + Email",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## Agentix Squad applications\n\n**Setup (5 minutes)**\n1. **Google Sheets** node → pick your Google credential → choose the spreadsheet and tab. Put this header row in row 1 of that tab:\n`Submitted | Name | Email | Phone | Country | Pathway | Experience | Story | Submission ID | Source`\n2. **Email me** node → pick your Gmail credential → set *To* to your email.\n3. (Optional) enable **Thank the applicant** for an automatic reply.\n4. (Optional) in **Check secret**, replace `change-me` with a long random string and set the same value as `N8N_WEBHOOK_SECRET` on the website. Leave it if you skip this.\n5. **Activate**, open the **Webhook** node, copy the **Production URL** into the website's `N8N_WEBHOOK_URL` environment variable and redeploy.\n\nThe website's server posts JSON to this webhook after saving its own copy. Every submission carries a unique `submissionId`.",
+        "height": 460,
+        "width": 470,
+        "color": 4
+      },
+      "id": "a1b2c3d4-0000-4000-8000-000000000001",
+      "name": "Read me",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [-200, -460]
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "agentix-application",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "a1b2c3d4-0000-4000-8000-000000000002",
+      "name": "Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [-200, 40],
+      "webhookId": "agentix-application"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": { "caseSensitive": true, "leftValue": "", "typeValidation": "loose", "version": 2 },
+          "conditions": [
+            { "id": "s1", "leftValue": "={{ $json.headers['x-agentix-secret'] || 'change-me' }}", "rightValue": "change-me", "operator": { "type": "string", "operation": "equals" } }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "a1b2c3d4-0000-4000-8000-000000000010",
+      "name": "Check secret",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [20, 40]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            { "id": "f1", "name": "Submitted", "type": "string", "value": "={{ $now.format('yyyy-MM-dd HH:mm') }}" },
+            { "id": "f2", "name": "Name", "type": "string", "value": "={{ ($json.body.fullName || '').toString().trim() }}" },
+            { "id": "f3", "name": "Email", "type": "string", "value": "={{ ($json.body.email || '').toString().trim().toLowerCase() }}" },
+            { "id": "f4", "name": "Phone", "type": "string", "value": "={{ ($json.body.phone || '').toString().trim() }}" },
+            { "id": "f5", "name": "Country", "type": "string", "value": "={{ ($json.body.country || '').toString().trim() }}" },
+            { "id": "f6", "name": "Pathway", "type": "string", "value": "={{ ($json.body.pathway || '').toString() }}" },
+            { "id": "f7", "name": "Experience", "type": "string", "value": "={{ ($json.body.experience || '').toString() }}" },
+            { "id": "f8", "name": "Story", "type": "string", "value": "={{ ($json.body.story || '').toString().trim() }}" },
+            { "id": "f9", "name": "Submission ID", "type": "string", "value": "={{ ($json.body.submissionId || '').toString() }}" },
+            { "id": "f10", "name": "Source", "type": "string", "value": "={{ ($json.body.source || '').toString() }}" }
+          ]
+        },
+        "options": {}
+      },
+      "id": "a1b2c3d4-0000-4000-8000-000000000003",
+      "name": "Normalise fields",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [260, -60]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": { "caseSensitive": true, "leftValue": "", "typeValidation": "loose", "version": 2 },
+          "conditions": [
+            { "id": "c1", "leftValue": "={{ $json.Email }}", "rightValue": "^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$", "operator": { "type": "string", "operation": "regex" } },
+            { "id": "c2", "leftValue": "={{ $json.Name.length }}", "rightValue": 2, "operator": { "type": "number", "operation": "gte" } },
+            { "id": "c3", "leftValue": "={{ $json.Story.length }}", "rightValue": 20, "operator": { "type": "number", "operation": "gte" } }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "a1b2c3d4-0000-4000-8000-000000000004",
+      "name": "Looks real?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [500, -60]
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": { "__rl": true, "mode": "list", "value": "" },
+        "sheetName": { "__rl": true, "mode": "list", "value": "" },
+        "columns": { "mappingMode": "autoMapInputData", "value": {}, "matchingColumns": [], "schema": [] },
+        "options": {}
+      },
+      "id": "a1b2c3d4-0000-4000-8000-000000000005",
+      "name": "Google Sheets",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [760, -160]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ { ok: true, id: $('Normalise fields').item.json['Submission ID'] } }}",
+        "options": { "responseCode": 200 }
+      },
+      "id": "a1b2c3d4-0000-4000-8000-000000000006",
+      "name": "Respond OK",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [1000, -160]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ { ok: false, error: 'Rejected' } }}",
+        "options": { "responseCode": 400 }
+      },
+      "id": "a1b2c3d4-0000-4000-8000-000000000007",
+      "name": "Respond rejected",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [760, 140]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ { ok: false, error: 'Forbidden' } }}",
+        "options": { "responseCode": 403 }
+      },
+      "id": "a1b2c3d4-0000-4000-8000-000000000011",
+      "name": "Respond forbidden",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [260, 240]
+    },
+    {
+      "parameters": {
+        "sendTo": "you@example.com",
+        "subject": "=New application · {{ $('Normalise fields').item.json.Name }} · {{ $('Normalise fields').item.json.Pathway }}",
+        "emailType": "html",
+        "message": "={{ (() => { const a = $('Normalise fields').item.json; const esc = s => String(s || '').replace(/[&<>]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;'})[c]); return `<div style=\"font-family:Arial,Helvetica,sans-serif;max-width:640px;color:#0b1220\"><p style=\"font-size:12px;letter-spacing:.1em;color:#5b6b85;margin:0 0 6px\">AGENTIX SQUAD · NEW APPLICATION</p><h2 style=\"margin:0 0 18px;font-weight:500\">${esc(a.Name)} <span style=\"color:#2265cb\">· ${esc(a.Pathway)}</span></h2><table cellpadding=\"6\" style=\"border-collapse:collapse;font-size:14px\"><tr><td style=\"color:#5b6b85\">Email</td><td><a href=\"mailto:${esc(a.Email)}\">${esc(a.Email)}</a></td></tr><tr><td style=\"color:#5b6b85\">Phone / WhatsApp</td><td>${esc(a.Phone)}</td></tr><tr><td style=\"color:#5b6b85\">Country</td><td>${esc(a.Country)}</td></tr><tr><td style=\"color:#5b6b85\">Experience</td><td>${esc(a.Experience)}</td></tr><tr><td style=\"color:#5b6b85\">Submitted</td><td>${esc(a.Submitted)}</td></tr></table><h3 style=\"margin:22px 0 8px;font-weight:500\">Why Agentix Squad, and what they want to build</h3><p style=\"white-space:pre-wrap;line-height:1.6;background:#f3f6fb;padding:14px;border-radius:8px\">${esc(a.Story)}</p><p style=\"font-size:12px;color:#5b6b85\">Submission ID ${esc(a['Submission ID'])} · ${esc(a.Source)}</p></div>`; })() }}",
+        "options": { "replyTo": "={{ $('Normalise fields').item.json.Email }}" }
+      },
+      "id": "a1b2c3d4-0000-4000-8000-000000000008",
+      "name": "Email me",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [1240, -160]
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $('Normalise fields').item.json.Email }}",
+        "subject": "We received your Agentix Squad application",
+        "emailType": "html",
+        "message": "={{ (() => { const a = $('Normalise fields').item.json; const first = String(a.Name || '').trim().split(/\\s+/)[0] || 'there'; return `<div style=\"font-family:Arial,Helvetica,sans-serif;max-width:600px;color:#0b1220;line-height:1.6\"><p>Hi ${first},</p><p>Thanks for applying to Agentix Squad. Your application is in, and a real person will read it in the next few days.</p><p>If you have not yet, you can create your member account on the website. As soon as we approve it, your courses will be waiting there.</p><p>Talk soon,<br>The Agentix Squad team</p></div>`; })() }}",
+        "options": {}
+      },
+      "id": "a1b2c3d4-0000-4000-8000-000000000009",
+      "name": "Thank the applicant",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [1480, -160],
+      "disabled": true
+    }
+  ],
+  "connections": {
+    "Webhook": { "main": [[{ "node": "Check secret", "type": "main", "index": 0 }]] },
+    "Check secret": {
+      "main": [
+        [{ "node": "Normalise fields", "type": "main", "index": 0 }],
+        [{ "node": "Respond forbidden", "type": "main", "index": 0 }]
+      ]
+    },
+    "Normalise fields": { "main": [[{ "node": "Looks real?", "type": "main", "index": 0 }]] },
+    "Looks real?": {
+      "main": [
+        [{ "node": "Google Sheets", "type": "main", "index": 0 }],
+        [{ "node": "Respond rejected", "type": "main", "index": 0 }]
+      ]
+    },
+    "Google Sheets": { "main": [[{ "node": "Respond OK", "type": "main", "index": 0 }]] },
+    "Respond OK": { "main": [[{ "node": "Email me", "type": "main", "index": 0 }]] },
+    "Email me": { "main": [[{ "node": "Thank the applicant", "type": "main", "index": 0 }]] }
+  },
+  "settings": { "executionOrder": "v1", "saveManualExecutions": true, "saveExecutionProgress": true },
+  "pinData": {},
+  "tags": []
+}

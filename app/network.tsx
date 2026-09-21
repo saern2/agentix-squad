@@ -1,22 +1,155 @@
 'use client';
 import { useState } from 'react';
-import { ArrowUpRight, ArrowRight, BookOpen, Workflow, Users, Target, Check, Menu, X, ShieldCheck } from 'lucide-react';
+import { ArrowUpRight, ArrowRight, BookOpen, Workflow, Users, Target, Check, Menu, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import ApplicationForm from './application-form';
 import HeroMedia from './hero-media';
-
+import type { Pathway } from '@/lib/application';
 import { Accordion, AccordionItem, AccordionTrigger, AccordionContent } from '@/components/ui/accordion';
-const services=[{icon:BookOpen,title:'Follow a clear roadmap',text:'Start with the basics, choose a goal, and work out what to learn next. You do not need to try every new tool.',tags:'A CLEAR STARTING POINT'}, {icon:Workflow,title:'Put ideas into practice',text:'Try AI on a task you know: research, writing, or a repetitive workflow. Check the result and improve it.',tags:'PRACTICE ON REAL TASKS'}, {icon:Users,title:'Find your people',text:'Ask questions, compare notes, and get another perspective when you are stuck. Share what helped you, too.',tags:'QUESTIONS ARE WELCOME'}, {icon:Target,title:'Build work you can explain',text:'Keep a record of what you made, how it works, and what you would change. Let people see how you think.',tags:'SHOW YOUR PROCESS'}];
-export default function Network({settings}:{settings:{headline:string;description:string}}){
-const [menu,setMenu]=useState(false); const [pathway,setPathway]=useState<'paid'|'scholarship'>('scholarship'); const choose=(value:'paid'|'scholarship')=>{setPathway(value);document.getElementById('apply')?.scrollIntoView({behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});};
-return <><a href="#main" className="skip">Skip to content</a><header className="header"><a className="brand" href="/" aria-label="Agentix Squad home"><span className="brandmark" aria-hidden="true"><img src="/images/agentix-network-logo-128.webp" srcSet="/images/agentix-network-logo-128.webp 128w, /images/agentix-network-logo-256.webp 256w" sizes="(max-width: 360px) 46px, (max-width: 600px) 52px, 60px" width={128} height={128} alt="" decoding="async" /></span><span>agentix<span className="brand-sub">SQUAD</span></span></a><nav className={menu?'nav is-open':'nav'} aria-label="Main navigation">{[['Our vision','network'],['Learning','learning'],['Plans','plans'],['FAQs','faq']].map(([name,id])=><a key={id} href={'#'+id} onClick={()=>setMenu(false)}>{name}</a>)}</nav><a className="nav-cta" href="#apply">Apply to join <ArrowUpRight size={16}/></a><Button variant="ghost" className="menu" aria-label={menu?'Close menu':'Open menu'} aria-expanded={menu} onClick={()=>setMenu(!menu)}>{menu?<X/>:<Menu/>}</Button></header>
-<main id="main"><section className="hero"><div className="hero-content"><div className="eyebrow">AI LEARNING, WITH PEOPLE BESIDE YOU</div><h1>{settings.headline}<br/><em>Make something</em><br/><span>you can show.</span></h1><p>{settings.description}</p><div className="hero-actions"><Button asChild className="primary-button"><a href="#plans">Find your starting point <ArrowUpRight/></a></Button><a className="text-link" href="#network">Meet the squad <ArrowRight size={16}/></a></div><div className="hero-note"><ShieldCheck size={17}/> New to AI? You can start here.</div></div><HeroMedia/><div className="hero-bottom"><span>A PLACE TO ASK, PRACTICE, AND BUILD.</span><a href="#network">SCROLL TO EXPLORE ↓</a></div></section>
-<div className="expertise-strip"><span>WHAT WE WORK ON</span><div>AI foundations</div><span className="star">✦</span><div>Useful workflows</div><span className="star">✦</span><div>Projects to share</div></div>
-<section className="section" id="network"><div className="section-heading"><div><div className="eyebrow">01 / OUR VISION</div><h2>Learning AI is easier<br/><em>with someone to ask.</em></h2></div><p>There is plenty of AI advice online. Finding a starting point is harder. We are building Agentix Squad around a simple idea: learn the basics, try them on useful projects, and help each other get better.</p></div><div className="services">{services.map((s,i)=><a href="#apply" className="service" key={s.title}><div className="service-top"><s.icon size={30} strokeWidth={1.3}/><span>0{i+1}</span></div><h3>{s.title}</h3><p>{s.text}</p><div className="service-bottom"><span>{s.tags}</span><ArrowUpRight size={22}/></div></a>)}</div></section>
-<section className="section learning-section" id="learning"><div className="section-heading"><div><div className="eyebrow">WHAT LEARNING LOOKS LIKE</div><h2>Learn the skills.<br/><em>Put them to work.</em></h2></div><p>Start with a question you want to answer or a task you want to improve. Work toward a project you can explain and share. We will publish course outlines, dates, and access details as each program is ready.</p></div><div className="learning-grid">{[['01','Choose a starting point','Tell us where you are starting and what you want to do. Focus on the foundations that help with that goal.'],['02','Make a small project','Try an idea, test the output, and keep notes on what worked. Small, finished projects teach you a lot.'],['03','Share what you learned','Walk someone through your project. Explain your choices, ask for feedback, and use it on your next attempt.']].map(([n,title,body])=><article className="learning-card" key={n}><span>{n}</span><h3>{title}</h3><p>{body}</p></article>)}</div><p className="field-hint">Collaboration depends on readiness, project needs, and mutual agreement. Course participation is not a job or income guarantee.</p></section>
-<section className="section plans-section" id="plans"><div className="section-heading"><div><div className="eyebrow">TWO WAYS TO BEGIN</div><h2>Choose how<br/><em>you want to begin.</em></h2></div><p>Register interest in the annual plan, or tell us why scholarship support would help. You will receive the relevant details before making a commitment.</p></div><div className="plan-grid"><article className="plan-card"><span className="plan-kicker">PAID PLAN</span><h3>The annual learning plan</h3><p className="plan-price">$1,000 <span>USD / year</span></p><p>For learners looking for a structured way to study AI, work on projects, and learn alongside others.</p><ul><li>A focused AI learning roadmap</li><li>Premium training and practical project work</li><li>Portfolio and personal-brand development</li><li>Community and collaboration opportunities</li></ul><p className="plan-detail">Annual plan: $1,000 USD. Course availability and enrollment terms will be shared before you commit. No payment is collected by this form.</p><Button className="primary-button" onClick={()=>choose('paid')}>Register interest <ArrowUpRight/></Button></article><article className="plan-card scholarship-card"><span className="plan-kicker">SCHOLARSHIP</span><h3>Apply for scholarship support</h3><p>If scholarship support would help you take part, tell us what you want to learn and how you will make time to practice. We want to understand your circumstances and goals.</p><ul><li>Personal review of commitment and learning goals</li><li>Selection communicated by email</li><li>Coverage and terms confirmed if selected</li></ul><p className="plan-detail">Scholarships are awarded after review. Submitting an application does not guarantee selection.</p><Button className="primary-button" onClick={()=>choose('scholarship')}>Apply for a scholarship <ArrowUpRight/></Button></article></div></section>
-<section className="approach section" id="approach"><div className="section-heading"><div><div className="eyebrow">02 / YOUR PATH INTO THE SQUAD</div><h2>What happens<br/><em>after you apply.</em></h2></div><p>We read applications personally. Tell us where you are starting, what interests you, and what you would like help with.</p></div><div className="steps">{[['Choose','Start with your pathway','Select paid learning or a scholarship, then share your details, learning goals, and motivation.'],['Review','We read your application','We look at your goals, your reasons for applying, and how you plan to take part.'],['Connect','Continue the conversation','If more context would help, we may follow up by email as we review your pathway and goals.'],['Join','Hear about next steps','Selected scholarship applicants receive an email. Paid learners receive program and pricing details before deciding to enroll.']].map(([label,title,text],i)=><article key={label}><div className="step-number">0{i+1}<span>{label}</span></div><h3>{title}</h3><p>{text}</p></article>)}</div></section>
-<section className="section why" id="why"><div className="why-statement"><div className="eyebrow">03 / WHO BELONGS HERE</div><h2>You do not need<br/><em>all the answers.</em></h2><a className="text-link" href="#apply">Tell us where you are starting <ArrowUpRight size={18}/></a></div><div className="principles">{[['Curiosity over credentials','You do not need to have all the answers. Explain what you want to learn and show that you are ready to put it into practice.'],['Participation with purpose','Make room for different perspectives, offer constructive feedback, and contribute what you discover along the way.'],['Progress with integrity','Respect others’ time and privacy. Be honest about results, credit sources, and use AI thoughtfully.']].map(([a,b])=><div key={a}><Check size={19}/><div><h3>{a}</h3><p>{b}</p></div></div>)}</div></section>
-<section className="section faq" id="faq"><div><div className="eyebrow">04 / GOOD QUESTIONS</div><h2>Before<br/><em>you apply.</em></h2></div><Accordion type="single" collapsible>{[['What is Agentix Squad?','An AI learning community with a vision for premium courses, practical training, and collaboration. We offer a paid pathway and a scholarship application pathway.'],['Who should apply?','People who are curious about AI, committed to learning, and willing to contribute. Tell us about your interests and goals, whether you are starting out or already experimenting.'],['Do I need advanced AI skills?','No. Your current experience helps us understand your starting point. Thoughtful answers, curiosity, and a willingness to learn matter more than technical language.'],['Who are scholarships for?','Dedicated learners with clear goals, a willingness to practice consistently, and an intention to contribute. We review your responses personally; you do not need to claim advanced skills or guaranteed results.'],['How quickly can I expect results?','A clear roadmap can help you focus your effort and reduce trial and error. Progress depends on your starting point, practice, and goals. We do not promise guaranteed success, income, or a fixed timeline.'],['How are applications reviewed?','Each application is reviewed personally. We consider your goals, motivation, examples of learning, and how you would contribute to the community. We may ask follow-up questions.'],['How will I know if I receive a scholarship?','Selected applicants will be contacted by email with next steps and scholarship terms. Applying does not guarantee selection. Please check your email address carefully.'],['What does the paid plan cost?','The paid plan is $1,000 USD per year. Course availability, schedules, and enrollment terms will be shared before you commit. Registering your interest does not charge you or activate a subscription.'],['Will I work with Agentix Squad after training?','Our vision includes collaboration with learners as they develop their skills. Any work or project opportunity depends on readiness, available projects, and a separate mutual agreement.'],['Is Agentix Squad an accredited university?','Agentix Squad is an independent AI learning initiative. We do not currently claim university accreditation or offer recognized degrees.']].map(([q,a],i)=><AccordionItem value={String(i)} key={q}><AccordionTrigger>{q}</AccordionTrigger><AccordionContent>{a}</AccordionContent></AccordionItem>)}</Accordion></section>
-<section className="contact section" id="apply"><div><div className="eyebrow">YOUR STARTING POINT</div><h2>What would you<br/><em>like to learn?</em></h2><p>Tell us a little about yourself and what you would like to build. Plain, honest answers help us more than a polished pitch.</p><div className="contact-note"><span>✦</span> Starting from scratch is a valid starting point.</div><p className="application-expectations">Three steps · Save time for a thoughtful response.<br/>Your application is reviewed personally.<br/>Scholarship selections are communicated by email.</p></div><ApplicationForm pathway={pathway} onPathwayChange={setPathway}/></section></main><footer><a className="brand" href="/">agentix<span className="footer-squad">SQUAD</span></a><span>© {new Date().getFullYear()} Agentix Squad.</span><a href="/admin">Admin <ArrowUpRight size={14}/></a><a href="#main">Back to top ↑</a></footer></>;
+
+const services = [
+  { icon: BookOpen, title: 'Follow a clear roadmap', text: 'Start with the basics, choose a goal, and know what to learn next. You do not need to try every new tool.', tags: 'A CLEAR STARTING POINT' },
+  { icon: Workflow, title: 'Put ideas into practice', text: 'Try AI on a task you already know: research, writing, or a repetitive workflow. Check the result and improve it.', tags: 'PRACTICE ON REAL TASKS' },
+  { icon: Users, title: 'Find your people', text: 'Ask questions, compare notes, and get another perspective when you are stuck. Share what helped you, too.', tags: 'QUESTIONS ARE WELCOME' },
+  { icon: Target, title: 'Build work you can show', text: 'Keep a record of what you made, how it works, and what you would change. Let people see how you think.', tags: 'SHOW YOUR PROCESS' },
+];
+
+const steps = [
+  ['Apply', 'Three questions', 'Who you are, how you want to join, and what you want to build. About two minutes.'],
+  ['Review', 'We read it personally', 'We look at your goals, your reasons, and how you plan to take part.'],
+  ['Reply', 'You hear from us', 'Selected scholars and annual-plan members get an email with the next step.'],
+  ['Learn', 'Your courses unlock', 'Sign in to the member area. Every course you have access to is waiting there.'],
+];
+
+const faqs = [
+  ['What is Agentix Squad?', 'An AI learning community. You get a roadmap, practical training, project reviews, and people to learn alongside.'],
+  ['Do I need to know AI already?', 'No. Tell us where you are starting from and we meet you there. Curiosity and consistency matter more than technical language.'],
+  ['What does the annual plan include?', 'The full roadmap, live training, project work, portfolio and personal-brand guidance, and the community, for $1,000 USD a year.'],
+  ['Who are scholarships for?', 'Committed learners with clear goals who would not otherwise be able to join. Tell us your situation honestly in the application.'],
+  ['How do I access the courses?', 'After approval you sign in to the member area. Each course you have been given access to opens with one click.'],
+];
+
+export default function Network({ settings }: { settings: { headline: string; description: string } }) {
+  const [menu, setMenu] = useState(false);
+  const [pathway, setPathway] = useState<Pathway>('scholarship');
+  const choose = (value: Pathway) => {
+    setPathway(value);
+    document.getElementById('apply')?.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+  };
+
+  return <>
+    <a href="#main" className="skip">Skip to content</a>
+    <header className="header">
+      <a className="brand" href="/" aria-label="Agentix Squad home">
+        <span className="brandmark" aria-hidden="true"><img src="/images/agentix-network-logo-128.webp" srcSet="/images/agentix-network-logo-128.webp 128w, /images/agentix-network-logo-256.webp 256w" sizes="(max-width: 360px) 46px, (max-width: 600px) 52px, 60px" width={128} height={128} alt="" decoding="async" /></span>
+        <span>agentix<span className="brand-sub">SQUAD</span></span>
+      </a>
+      <nav className={menu ? 'nav is-open' : 'nav'} aria-label="Main navigation">
+        {[['Our vision', '#network'], ['Learning', '#learning'], ['Plans', '#plans'], ['FAQs', '#faq'], ['Sign in', '/login']].map(([name, href]) => <a key={href} href={href} onClick={() => setMenu(false)}>{name}</a>)}
+      </nav>
+      <a className="nav-cta" href="#apply">Apply <ArrowUpRight size={16} /></a>
+      <Button variant="ghost" className="menu" aria-label={menu ? 'Close menu' : 'Open menu'} aria-expanded={menu} onClick={() => setMenu(!menu)}>{menu ? <X /> : <Menu />}</Button>
+    </header>
+
+    <main id="main">
+      <section className="hero">
+        <div className="hero-content">
+          <div className="eyebrow">AI LEARNING, WITH PEOPLE BESIDE YOU</div>
+          <h1>{settings.headline}<br /><em>Make something</em><br /><span>you can show.</span></h1>
+          <p>{settings.description}</p>
+          <div className="hero-actions">
+            <Button asChild className="primary-button"><a href="#apply">Apply in two minutes <ArrowUpRight /></a></Button>
+            <a className="text-link" href="#plans">See the plans <ArrowRight size={16} /></a>
+          </div>
+        </div>
+        <HeroMedia />
+        <div className="hero-bottom"><span>A PLACE TO ASK, PRACTICE, AND BUILD.</span><a href="#network">SCROLL TO EXPLORE ↓</a></div>
+      </section>
+
+      <div className="expertise-strip"><span>WHAT WE WORK ON</span><div>AI foundations</div><span className="star">✦</span><div>Useful workflows</div><span className="star">✦</span><div>Projects to share</div></div>
+
+      <section className="section" id="network">
+        <div className="section-heading">
+          <div><div className="eyebrow">01 / OUR VISION</div><h2>Learning AI is easier<br /><em>with someone to ask.</em></h2></div>
+          <p>There is plenty of AI advice online. A starting point is harder to find. Agentix Squad is built around a simple idea: learn the basics, use them on real projects, and help each other get better.</p>
+        </div>
+        <div className="services">
+          {services.map((s, i) => <a href="#apply" className="service" key={s.title}><div className="service-top"><s.icon size={30} strokeWidth={1.3} /><span>0{i + 1}</span></div><h3>{s.title}</h3><p>{s.text}</p><div className="service-bottom"><span>{s.tags}</span><ArrowUpRight size={22} /></div></a>)}
+        </div>
+      </section>
+
+      <section className="section learning-section" id="learning">
+        <div className="section-heading">
+          <div><div className="eyebrow">WHAT LEARNING LOOKS LIKE</div><h2>Learn the skills.<br /><em>Put them to work.</em></h2></div>
+          <p>Start with a question you want to answer or a task you want to improve. Work toward a project you can explain and share.</p>
+        </div>
+        <div className="learning-grid">
+          {[['01', 'Choose a starting point', 'Tell us where you are and what you want to do. Focus on the foundations that serve that goal.'], ['02', 'Make a small project', 'Try an idea, test the output, keep notes on what worked. Small, finished projects teach you a lot.'], ['03', 'Share what you learned', 'Walk someone through your project. Explain your choices, ask for feedback, use it on the next one.']].map(([n, title, body]) => <article className="learning-card" key={n}><span>{n}</span><h3>{title}</h3><p>{body}</p></article>)}
+        </div>
+      </section>
+
+      <section className="section plans-section" id="plans">
+        <div className="section-heading">
+          <div><div className="eyebrow">TWO WAYS TO BEGIN</div><h2>Choose how<br /><em>you want to begin.</em></h2></div>
+          <p>Join the annual plan, or apply for a scholarship. Both lead to the same program and the same community.</p>
+        </div>
+        <div className="plan-grid">
+          <article className="plan-card">
+            <span className="plan-kicker">ANNUAL PLAN</span>
+            <h3>Learn with the squad</h3>
+            <p className="plan-price">$1,000 <span>USD / year</span></p>
+            <ul><li>A focused AI learning roadmap</li><li>Live training and practical project work</li><li>Portfolio and personal-brand development</li><li>Community and collaboration</li></ul>
+            <Button className="primary-button" onClick={() => choose('paid')}>Join the annual plan <ArrowUpRight /></Button>
+          </article>
+          <article className="plan-card scholarship-card">
+            <span className="plan-kicker">SCHOLARSHIP</span>
+            <h3>Apply for support</h3>
+            <p>For committed learners who would not otherwise be able to join. Tell us what you want to learn and how you will make time for it.</p>
+            <ul><li>Same program, same community</li><li>Reviewed personally</li><li>Decision by email</li></ul>
+            <Button className="primary-button" onClick={() => choose('scholarship')}>Apply for a scholarship <ArrowUpRight /></Button>
+          </article>
+        </div>
+      </section>
+
+      <section className="approach section" id="approach">
+        <div className="section-heading">
+          <div><div className="eyebrow">02 / YOUR PATH INTO THE SQUAD</div><h2>What happens<br /><em>after you apply.</em></h2></div>
+          <p>Every application is read by a person, not a filter.</p>
+        </div>
+        <div className="steps">{steps.map(([label, title, text], i) => <article key={label}><div className="step-number">0{i + 1}<span>{label}</span></div><h3>{title}</h3><p>{text}</p></article>)}</div>
+      </section>
+
+      <section className="section why" id="why">
+        <div className="why-statement">
+          <div className="eyebrow">03 / WHO BELONGS HERE</div>
+          <h2>You do not need<br /><em>all the answers.</em></h2>
+          <a className="text-link" href="#apply">Tell us where you are starting <ArrowUpRight size={18} /></a>
+        </div>
+        <div className="principles">
+          {[['Curiosity over credentials', 'Explain what you want to learn and show that you are ready to put it into practice.'], ['Participation with purpose', 'Make room for different perspectives, offer honest feedback, and share what you discover.'], ['Progress with integrity', 'Respect people’s time. Be honest about results, credit sources, and use AI thoughtfully.']].map(([a, b]) => <div key={a}><Check size={19} /><div><h3>{a}</h3><p>{b}</p></div></div>)}
+        </div>
+      </section>
+
+      <section className="section faq" id="faq">
+        <div><div className="eyebrow">04 / GOOD QUESTIONS</div><h2>Before<br /><em>you apply.</em></h2></div>
+        <Accordion type="single" collapsible>{faqs.map(([q, a], i) => <AccordionItem value={String(i)} key={q}><AccordionTrigger>{q}</AccordionTrigger><AccordionContent>{a}</AccordionContent></AccordionItem>)}</Accordion>
+      </section>
+
+      <section className="contact section" id="apply">
+        <div>
+          <div className="eyebrow">YOUR STARTING POINT</div>
+          <h2>Three questions.<br /><em>Two minutes.</em></h2>
+          <p>That is all it takes to apply. Tell us who you are, how you want to join, and what you want to build.</p>
+        </div>
+        <ApplicationForm pathway={pathway} onPathwayChange={setPathway} />
+      </section>
+    </main>
+
+    <footer>
+      <a className="brand" href="/">agentix<span className="footer-squad">SQUAD</span></a>
+      <span>© {new Date().getFullYear()} Agentix Squad.</span>
+      <a href="/login">Member sign in <ArrowUpRight size={14} /></a>
+      <a href="#main">Back to top ↑</a>
+    </footer>
+  </>;
 }

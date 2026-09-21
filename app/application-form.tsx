@@ -1,19 +1,163 @@
 'use client';
-import { useRef,useState } from 'react';
-import { ArrowRight,CheckCircle2 } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import { ArrowLeft, ArrowRight, Check, CheckCircle2, Lock, Sparkles } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
-import { Checkbox } from '@/components/ui/checkbox';
-import { Select,SelectContent,SelectItem,SelectTrigger,SelectValue } from '@/components/ui/select';
-import { applicationSchema,levels,commitments } from '@/lib/application';
-const empty={firstName:'',lastName:'',phone:'',country:'',scholarshipReason:'',email:'',role:'',experience:'',motivation:'',goals:'',example:'',contribution:'',commitment:''};
-export default function ApplicationForm({pathway,onPathwayChange}:{pathway:'paid'|'scholarship';onPathwayChange:(value:'paid'|'scholarship')=>void}){const[data,setData]=useState(empty),[step,setStep]=useState(0),[consent,setConsent]=useState(false),[busy,setBusy]=useState(false),[error,setError]=useState(''),[receipt,setReceipt]=useState(''),[receiptPathway,setReceiptPathway]=useState<'paid'|'scholarship'>(pathway);const id=useRef(''),heading=useRef<HTMLHeadingElement>(null);const change=(key:keyof typeof empty,value:string)=>setData(d=>({...d,[key]:value}));function move(next:number){setStep(next);setError('');requestAnimationFrame(()=>heading.current?.focus());}
-async function submit(e:React.FormEvent<HTMLFormElement>){e.preventDefault();if(step===0&&(!/^\+[1-9][0-9 ()-]{6,23}$/.test(data.phone.trim())||data.phone.replace(/\D/g,'').length>15)){setError('Enter a valid phone number including the country calling code.');return;}if(step===0&&!data.experience){setError('Choose your current AI experience.');return;}if(step===0&&(!data.firstName.trim()||!data.lastName.trim()||data.country.trim().length<2)){setError('Enter your first and last name and country.');return;}if(step===1){const keys=['motivation','goals','example',...(pathway==='scholarship'?['scholarshipReason']:[])] as (keyof typeof empty)[];if(keys.some(k=>data[k].trim().length<40)){setError('Please write at least 40 characters for each response.');return;}}if(step<2){move(step+1);return;}if(!id.current)id.current=crypto.randomUUID();const parsed=applicationSchema.safeParse({...data,pathway,consent,submissionId:id.current});if(!parsed.success){const issue=parsed.error.issues[0],field=String(issue?.path[0]);if(['firstName','lastName','phone','email','country','role','experience'].includes(field))setStep(0);else if(['scholarshipReason','motivation','goals','example'].includes(field))setStep(1);setError(issue?.message||'Please check your answers.');requestAnimationFrame(()=>heading.current?.focus());return;}setBusy(true);setError('');try{const response=await fetch('/api/applications',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(parsed.data)});const result=await response.json() as {error?:string;reference?:string};if(!response.ok||!result.reference)throw Error(result.error||'Your application could not be saved. Please try again.');setReceiptPathway(pathway);setReceipt(result.reference);}catch(e){setError(e instanceof Error?e.message:'Please try again. Your answers are still here.');}finally{setBusy(false);}}
-if(receipt)return <div className="application-card" role="status"><CheckCircle2 size={38} className="text-primary mb-5"/><h3>{receiptPathway==='scholarship'?'Scholarship application received.':'Paid program interest received.'}</h3><p>Thank you for sharing your story. Your responses are saved for a personal review. We will email selected scholarship applicants and follow up on paid program interest at <strong>{data.email}</strong>.</p><p>This is not an enrollment confirmation or payment. Scholarship coverage and course details are confirmed separately.</p><p className="receipt">Your reference: {receipt}</p></div>;
-const text=(key:keyof typeof empty,label:string,hint:string)=><label>{label}<span className="field-hint">{hint}</span><Textarea value={data[key]} onChange={e=>change(key,e.target.value)} minLength={40} maxLength={2000} required rows={4}/><span className="field-hint">40–2,000 characters · {data[key].length} entered</span></label>;
-return <form onSubmit={submit} className="application-card"><div className="select-field"><label id="pathway-label">Your pathway</label><Select value={pathway} onValueChange={v=>onPathwayChange(v as 'paid'|'scholarship')} disabled={busy}><SelectTrigger aria-labelledby="pathway-label"><SelectValue/></SelectTrigger><SelectContent><SelectItem value="paid">Paid learning plan — $1,000 USD/year</SelectItem><SelectItem value="scholarship">Scholarship application</SelectItem></SelectContent></Select></div>{pathway==='paid'&&<p className="field-hint">Paid plan: $1,000 USD per year. This registers your interest; it does not charge you or start a subscription.</p>}<ol className="application-steps" aria-label="Application progress">{['About you','Your direction','Your contribution'].map((name,i)=><li key={name} aria-current={step===i?'step':undefined} className={step===i?'active':''}>{i+1}. {name}</li>)}</ol><h3 ref={heading} tabIndex={-1}>{['Start with your story.','What brings you here?','How would you take part?'][step]}</h3><p className="field-hint">Step {step+1} of 3 · All fields are required. Your answers stay here when you go back.</p>
-{step===0&&<><div className="form-row"><label>First name<Input value={data.firstName} onChange={e=>change('firstName',e.target.value)} minLength={1} maxLength={60} required autoComplete="given-name"/></label><label>Last name<Input value={data.lastName} onChange={e=>change('lastName',e.target.value)} minLength={1} maxLength={60} required autoComplete="family-name"/></label></div><label>Contact number<Input type="tel" value={data.phone} onChange={e=>change('phone',e.target.value)} placeholder="+92 300 1234567" maxLength={25} required autoComplete="tel"/><span className="field-hint">Include your country calling code.</span></label><label>Country<Input value={data.country} onChange={e=>change('country',e.target.value)} minLength={2} maxLength={100} required autoComplete="country-name" placeholder="Country where you live"/></label><label>Email<Input value={data.email} onChange={e=>change('email',e.target.value)} type="email" maxLength={200} required autoComplete="email"/><span className="field-hint">For application follow-up and invitation details.</span></label><label>What do you do or study?<Input value={data.role} onChange={e=>change('role',e.target.value)} placeholder="Your work, studies, or current focus" minLength={2} maxLength={150} required/></label><div className="select-field"><label id="experience-label">Your experience with AI</label><Select value={data.experience} onValueChange={v=>change('experience',v)}><SelectTrigger aria-labelledby="experience-label"><SelectValue placeholder="Choose your starting point"/></SelectTrigger><SelectContent>{levels.map(v=><SelectItem key={v} value={v}>{v}</SelectItem>)}</SelectContent></Select></div></>}
-{step===1&&<>{pathway==='scholarship'&&text('scholarshipReason','How would a scholarship help you learn?','Describe the opportunity it would create, the roadmap you need, and how you will stay consistent. Do not include identity documents or sensitive financial records.')}{text('motivation','Why do you want to join Agentix Squad?','What are you looking for in a community, and why does it matter to you?')}{text('goals','What would you like to learn or improve?','Describe a specific goal for your next three months—such as a project, skill, or portfolio—and what progress would look like.')}{text('example','Tell us about something you learned or tried.','It can be small and does not have to involve AI. What did you do, and what did you learn?')}</>}
-{step===2&&<>{text('contribution','What would you bring to the squad?','An insight, a skill, a perspective, or a way you would help others learn. Give a concrete example.')}<div className="select-field"><label id="commitment-label">Time you could realistically contribute each week</label><Select value={data.commitment} onValueChange={v=>change('commitment',v)}><SelectTrigger aria-labelledby="commitment-label"><SelectValue placeholder="Choose a realistic commitment"/></SelectTrigger><SelectContent>{commitments.map(v=><SelectItem key={v} value={v}>{v}</SelectItem>)}</SelectContent></Select><p className="field-hint">An honest estimate helps us understand your expectations; it is not a promise.</p></div><div className="application-review"><strong>Review before submitting</strong><p>{data.firstName} {data.lastName} · {data.email}<br/>{data.phone} · {data.country}<br/>{pathway==='scholarship'?'Scholarship application':'Paid learning plan'}<br/>{data.role} · {data.experience}</p><details><summary>Read your earlier responses</summary>{(['motivation','goals','example'] as const).map((key,i)=><div key={key}><h4>{['Why you want to join','Your goals','Your learning example'][i]}</h4><p>{data[key]}</p></div>)}</details><Button variant="ghost" type="button" onClick={()=>move(0)}>Edit your details</Button></div><label className="consent"><Checkbox checked={consent} onCheckedChange={v=>setConsent(v===true)} aria-label="Agree to application review and community expectations"/><span>I agree to respectful, constructive participation and understand that my contact details and responses will be used to review and follow up on this application. Applying does not guarantee a scholarship, enrollment, or a work opportunity.</span></label><p className="field-hint">Only share information relevant to your application. Your responses are not published on this website.</p></>}
-{error&&<p role="alert" className="form-status">{error}</p>}<div className="application-actions">{step>0&&<Button type="button" variant="outline" disabled={busy} onClick={()=>move(step-1)}>Back</Button>}<Button type="submit" className="primary-button" disabled={busy}>{busy?'Submitting…':step===2?(pathway==='scholarship'?'Submit scholarship application':'Register paid plan interest'):'Continue'}<ArrowRight size={17}/></Button></div></form>}
+import { applicationSchema, levels, pathways, STORY_MIN, STORY_MAX, type Pathway } from '@/lib/application';
+
+type Draft = { fullName: string; email: string; phone: string; country: string; experience: string; story: string; website: string };
+const empty: Draft = { fullName: '', email: '', phone: '', country: '', experience: '', story: '', website: '' };
+
+const questions = [
+  { kicker: 'Question 1', title: <>First, <em>who are you?</em></>, lead: 'So we know who we are talking to and where to reply.' },
+  { kicker: 'Question 2', title: <>How would you <em>like to join?</em></>, lead: 'Pick a path and tell us where you are starting from.' },
+  { kicker: 'Question 3', title: <>Why Agentix Squad, and <em>what will you build?</em></>, lead: 'Plain words are perfect. This is the part we read most carefully.' },
+];
+const stepFields: (keyof Draft | 'pathway')[][] = [['fullName', 'email', 'phone', 'country'], ['pathway', 'experience'], ['story']];
+
+export default function ApplicationForm({ pathway, onPathwayChange }: { pathway: Pathway; onPathwayChange: (value: Pathway) => void }) {
+  const [data, setData] = useState<Draft>(empty);
+  const [step, setStep] = useState(0);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const [done, setDone] = useState(false);
+  const submissionId = useRef('');
+  const heading = useRef<HTMLHeadingElement>(null);
+  const first = useRef(true);
+
+  const set = (key: keyof Draft, value: string) => { setData((d) => ({ ...d, [key]: value })); setError(''); };
+
+  useEffect(() => {
+    if (first.current) { first.current = false; return; }
+    const card = heading.current?.closest('form');
+    card?.scrollIntoView({ block: 'nearest', behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+    const field = card?.querySelector<HTMLElement>('.apply-step input:not([tabindex="-1"]), .apply-step textarea, .apply-step [role="radio"]');
+    (field ?? heading.current)?.focus({ preventScroll: true });
+  }, [step]);
+
+  function validate(upTo: number) {
+    if (!submissionId.current) submissionId.current = crypto.randomUUID();
+    const parsed = applicationSchema.safeParse({ ...data, pathway, submissionId: submissionId.current });
+    if (parsed.success) return { ok: true as const, value: parsed.data };
+    const wanted = stepFields.slice(0, upTo + 1).flat();
+    const issue = parsed.error.issues.find((i) => wanted.includes(String(i.path[0]) as keyof Draft));
+    if (!issue) return { ok: true as const, value: null };
+    const at = stepFields.findIndex((f) => f.includes(String(issue.path[0]) as keyof Draft));
+    return { ok: false as const, message: issue.message, at: at < 0 ? upTo : at };
+  }
+
+  function next() {
+    const result = validate(step);
+    if (!result.ok) { setError(result.message); setStep(result.at); return; }
+    setError('');
+    setStep(step + 1);
+  }
+
+  async function submit(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    if (step < 2) { next(); return; }
+    if (data.website) { setDone(true); return; } // honeypot filled: pretend success, send nothing
+    const result = validate(2);
+    if (!result.ok) { setError(result.message); setStep(result.at); return; }
+    if (!result.value) return;
+    setBusy(true); setError('');
+    try {
+      const response = await fetch('/api/applications', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(result.value) });
+      const json = (await response.json().catch(() => ({}))) as { error?: string; reference?: string };
+      if (!response.ok || !json.reference) throw new Error(json.error || 'We could not send your application just now. Your answers are still here, please try again.');
+      setDone(true);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'We could not send your application just now. Your answers are still here, please try again.');
+    } finally { setBusy(false); }
+  }
+
+  function onKey(e: React.KeyboardEvent<HTMLFormElement>) {
+    const target = e.target as HTMLElement;
+    if (e.key === 'Enter' && target.tagName === 'INPUT' && step < 2) { e.preventDefault(); next(); }
+    if (e.key === 'Enter' && (e.ctrlKey || e.metaKey) && target.tagName === 'TEXTAREA') { e.preventDefault(); e.currentTarget.requestSubmit(); }
+  }
+
+  if (done) {
+    const firstName = data.fullName.trim().split(/\s+/)[0] || 'there';
+    return (
+      <div className="apply apply-done" role="status">
+        <CheckCircle2 size={44} className="text-primary" />
+        <h3>Thanks, {firstName}. <em>Your application is in.</em></h3>
+        <p>We read every application personally and reply to <strong>{data.email}</strong> within a few days.</p>
+        <p>While you wait, you can create your member account. Once we approve it, your courses appear there.</p>
+        <div className="application-actions">
+          <Button asChild className="primary-button"><a href={`/login?mode=signup&email=${encodeURIComponent(data.email)}&name=${encodeURIComponent(data.fullName)}`}>Create my account <ArrowRight size={17} /></a></Button>
+          <a className="text-link" href="#main">Back to top</a>
+        </div>
+      </div>
+    );
+  }
+
+  const q = questions[step];
+  const storyLength = data.story.trim().length;
+
+  return (
+    <form onSubmit={submit} onKeyDown={onKey} className="apply" noValidate>
+      <div className="apply-progress" aria-hidden="true">{[0, 1, 2].map((i) => <span key={i} className={i < step ? 'is-done' : i === step ? 'is-active' : ''} />)}</div>
+      <div className="apply-meta"><span>{q.kicker} of 3</span><span><Sparkles size={13} /> About two minutes</span></div>
+
+      <div className="apply-step" key={step}>
+        <h3 ref={heading} tabIndex={-1} className="apply-question">{q.title}</h3>
+        <p className="apply-lead">{q.lead}</p>
+
+        {step === 0 && (
+          <div className="apply-grid">
+            <label>Full name<Input value={data.fullName} onChange={(e) => set('fullName', e.target.value)} autoComplete="name" maxLength={120} placeholder="Your name" /></label>
+            <label>Email<Input type="email" value={data.email} onChange={(e) => set('email', e.target.value)} autoComplete="email" maxLength={200} placeholder="you@example.com" /></label>
+            <label>Phone or WhatsApp<Input type="tel" value={data.phone} onChange={(e) => set('phone', e.target.value)} autoComplete="tel" maxLength={25} placeholder="+92 300 1234567" /></label>
+            <label>Country<Input value={data.country} onChange={(e) => set('country', e.target.value)} autoComplete="country-name" maxLength={100} placeholder="Where you live" /></label>
+            <label className="hp" aria-hidden="true">Website<input tabIndex={-1} autoComplete="off" value={data.website} onChange={(e) => set('website', e.target.value)} /></label>
+          </div>
+        )}
+
+        {step === 1 && (
+          <>
+            <div className="apply-options" role="radiogroup" aria-label="Choose a path">
+              {pathways.map((p) => (
+                <button type="button" key={p.value} role="radio" aria-checked={pathway === p.value} className={pathway === p.value ? 'apply-option is-selected' : 'apply-option'} onClick={() => onPathwayChange(p.value)}>
+                  <span className="apply-option-check"><Check size={14} /></span>
+                  <strong>{p.title}</strong>
+                  <span className="apply-option-price">{p.price}</span>
+                  <span className="apply-option-text">{p.text}</span>
+                </button>
+              ))}
+            </div>
+            <p className="apply-sublabel" id="experience-label">Where are you starting from?</p>
+            <div className="apply-chips" role="radiogroup" aria-labelledby="experience-label">
+              {levels.map((l) => <button type="button" key={l} role="radio" aria-checked={data.experience === l} className={data.experience === l ? 'is-selected' : ''} onClick={() => set('experience', l)}>{l}</button>)}
+            </div>
+          </>
+        )}
+
+        {step === 2 && (
+          <label className="apply-story">
+            <span className="sr-only">Your answer</span>
+            <Textarea value={data.story} onChange={(e) => set('story', e.target.value)} rows={7} maxLength={STORY_MAX}
+              placeholder={pathway === 'scholarship'
+                ? 'What do you want to learn, what would you like to build in the next few months, and why would a scholarship make the difference for you?'
+                : 'What do you want to learn, and what would you like to have built in the next few months?'} />
+            <span className={storyLength >= STORY_MIN ? 'apply-count is-ok' : 'apply-count'}>
+              {storyLength >= STORY_MIN ? <><Check size={13} /> Good to go</> : `${STORY_MIN - storyLength} more characters`}
+            </span>
+          </label>
+        )}
+      </div>
+
+      {error && <p role="alert" className="form-status">{error}</p>}
+
+      <div className="application-actions">
+        {step > 0 && <Button type="button" variant="ghost" disabled={busy} onClick={() => { setError(''); setStep(step - 1); }}><ArrowLeft size={16} /> Back</Button>}
+        <Button type="submit" className="primary-button" disabled={busy}>
+          {busy ? 'Sending…' : step === 2 ? 'Send my application' : 'Continue'}{!busy && <ArrowRight size={17} />}
+        </Button>
+        <span className="apply-private"><Lock size={13} /> Private. Read only by the Agentix team.</span>
+      </div>
+    </form>
+  );
+}

@@ -1,48 +1,85 @@
 # Agentix Squad
 
-Agentix Squad's website, prepared for **Hostinger Node.js Web App + MySQL**.
-The selected network logo, responsive homepage and automatic hero animation are included.
+Agentix Squad's website for **Hostinger Node.js Web App + MySQL**.
+
+| What | Where |
+|---|---|
+| Homepage with a three-question application | `/` |
+| Application → your MySQL copy **and** n8n → Google Sheet + email | `/api/applications`, `n8n/agentix-applications-workflow.json` |
+| Member area: sign up, sign in, courses | `/login`, `/learn` |
+| Admin: applications, member approvals, courses, access | `/admin` (sign in at `/admin/login`) |
 
 ## Deploy on Hostinger
 
-1. Create a MySQL database and database user in hPanel. Grant that user access to that database.
-2. Add a **Node.js Web App**, connect this private GitHub repository and select branch **main**.
-3. Select **Next.js**, **Node 24** (or Node 22.13+), repository root `/`, and output directory `.next`.
-4. Use install command `npm ci`, build command `npm run db:setup && npm run build`, and start command `npm start`. Hostinger supplies the server port.
-5. Set all environment variables listed below before the first deployment. Use the exact public HTTPS URL for `APP_URL`; update it when connecting a custom domain.
-6. Deploy, then open `/admin/login` to sign in. Submit one test application and verify that it appears in admin; remove test data from your database when finished.
+1. Create a MySQL database and user in hPanel. Grant the user access to the database.
+2. Add a **Node.js Web App**, connect this private GitHub repository, branch **main**.
+3. Select **Next.js**, **Node 24** (or Node 22.13+), repository root `/`, output directory `.next`.
+4. Install command `npm ci`, build command `npm run db:setup && npm run build`, start command `npm start`.
+   `db:setup` creates any missing tables and upgrades existing ones in place; it never drops data.
+5. Set every environment variable below before the first deployment.
+6. Deploy. Open `/admin/login`, sign in, and you are ready.
 
-If hPanel does not expose a custom build command, import `database/schema.sql` into the new database using phpMyAdmin before deploying with `npm run build`.
+If hPanel does not allow a custom build command, import `database/schema.sql` with phpMyAdmin
+and run `ALTER TABLE applications ADD COLUMN story TEXT NULL AFTER experience;` once.
 
 ### Environment variables
 
 | Variable | Value |
 | --- | --- |
-| APP_URL | Your exact public origin, e.g. https://agentix.example |
-| MYSQL_HOST | Host shown in hPanel, not a guessed value |
-| MYSQL_PORT | 3306 unless hPanel specifies another port |
-| MYSQL_DATABASE | Full database name, including account prefix |
-| MYSQL_USER | Full database username |
-| MYSQL_PASSWORD | Database user's password |
-| MYSQL_SSL | false for a local database; true only for a verified TLS endpoint |
+| APP_URL | Your exact public origin, e.g. https://agentixsquad.com |
+| MYSQL_HOST / MYSQL_PORT / MYSQL_DATABASE / MYSQL_USER / MYSQL_PASSWORD | From hPanel |
+| MYSQL_SSL | `false` for the local Hostinger database |
 | ADMIN_EMAIL | Email used for administrator login |
-| ADMIN_PASSWORD_HASH | Output of the command below |
-| SESSION_SECRET | Output of the command below |
+| ADMIN_PASSWORD_HASH | Output of `npm run admin:password` |
+| SESSION_SECRET | Output of `npm run admin:password` (also signs member sessions) |
+| N8N_WEBHOOK_URL | Production URL of the n8n Webhook node (see below) |
+| N8N_WEBHOOK_SECRET | Optional. Same value as in the workflow's "Check secret" node |
+| APPLICATIONS_SHEET_URL | Optional. Link to the Google Sheet, shown in the admin panel |
 
-On your computer, run:
+On your computer:
 
 ```sh
 npm ci
 npm run admin:password
 ```
 
-Enter a password of at least 14 characters. The command hides your input and prints the password hash and a random session secret. Put those values into **Hostinger environment variables**, never GitHub. Use your original password, not the hash, when signing in.
+Enter a password of at least 14 characters; the command prints the hash and a random
+session secret. Put them into Hostinger environment variables, never GitHub.
 
-Changing the password hash, admin email or session secret invalidates existing sessions. Sessions expire after eight hours. Login is limited to ten attempts per fifteen-minute window across the admin account. HTTPS is required in production.
+## n8n: applications → Google Sheet + email
+
+1. n8n → **Workflows → Import from file** → `n8n/agentix-applications-workflow.json`.
+2. Create a Google Sheet with this header row in row 1:
+   `Submitted | Name | Email | Phone | Country | Pathway | Experience | Story | Submission ID | Source`
+3. **Google Sheets** node: pick your Google credential, the spreadsheet and the tab.
+4. **Email me** node: pick your Gmail credential and set *To* to your address.
+   Optionally enable **Thank the applicant** for an automatic reply to the applicant.
+5. Optional: in **Check secret** replace `change-me` with a long random string and set the
+   same value as `N8N_WEBHOOK_SECRET` on Hostinger.
+6. **Activate** the workflow, open the **Webhook** node, copy the **Production URL** into
+   `N8N_WEBHOOK_URL` on Hostinger and redeploy.
+
+Flow: website server saves the application to MySQL → posts JSON to n8n → n8n checks the
+secret, drops junk, appends the Google Sheet row, replies OK, then emails you a formatted
+summary with *Reply-To* set to the applicant. If n8n is down, the application is still in
+MySQL and visible in `/admin`.
+
+## Member area and courses
+
+- Applicants create an account at `/login` (the success screen links there). New accounts
+  are **Awaiting approval** until you approve them in `/admin → Members`.
+- `/admin → Courses`: add a course with a title, short description, thumbnail (upload ≤ 800 KB
+  or paste an image URL) and its Google Drive link. Share the Drive folder as
+  "Anyone with the link can view".
+- On a course, **Access** → paste emails → **Grant**. Those members see it unlocked at `/learn`
+  and open the Drive link with one click. Members without access see the card locked.
+- Forgot password: `/admin → Members → key icon` generates a temporary password you pass on;
+  members change it under **Change password** at `/learn`.
 
 ## Local development
 
-Use Node 24 or Node 22.13+. Copy `.env.example` to `.env`, configure a local MySQL database, and set `APP_URL=http://localhost:3000`.
+Use Node 24 or Node 22.13+. Copy `.env.example` to `.env`, point it at a local MySQL/MariaDB,
+set `APP_URL=http://localhost:3000` and a 32+ character `SESSION_SECRET`.
 
 ```sh
 npm ci
@@ -57,14 +94,6 @@ npm test
 npm run typecheck
 npm run build
 ```
-
-The frontend and API are one Next.js app. MySQL stores applications, private review notes, homepage settings, and login throttling. No Cloudflare D1 binding or ChatGPT sign-in is needed.
-
-## Existing site and data
-
-This is a separate Hostinger-ready copy. The existing Sites deployment remains operational. Its database records, private notes and login accounts are **not** exported into this repository. The setup creates empty tables and never drops records. Existing production data requires a separate, controlled database migration if you want to retain it on Hostinger.
-
-The email workflow creates drafts only; it does not send email automatically. Registering paid interest does not collect payment.
 
 ## Official hosting instructions
 

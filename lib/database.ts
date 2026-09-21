@@ -6,7 +6,7 @@ export function pool() {
     ...mysqlConfig(), connectionLimit: 5, waitForConnections: true, queueLimit: 50,
   });
 }
-type Value = string | number | null;
+type Value = string | number | null | Buffer;
 class Statement {
   constructor(private sql: string, private values: Value[] = []) {}
   bind(...values: Value[]) { return new Statement(this.sql, values); }
@@ -14,9 +14,9 @@ class Statement {
     const [rows] = await pool().query<RowDataPacket[]>(this.sql, this.values);
     return (rows[0] as T) ?? null;
   }
-  async all() {
+  async all<T = Record<string, unknown>>() {
     const [rows] = await pool().query<RowDataPacket[]>(this.sql, this.values);
-    return { results: rows };
+    return { results: rows as T[] };
   }
   async run() {
     const [result] = await pool().query<ResultSetHeader>(this.sql, this.values);
@@ -24,17 +24,21 @@ class Statement {
   }
 }
 export function database() { return { prepare: (sql: string) => new Statement(sql) }; }
-// One account-wide bucket is shared by all app instances; forged IP headers cannot bypass it.
-export async function allowLoginAttempt(now = Date.now()) {
+
+/**
+ * Persistent login throttle shared by all app instances; forged IP headers cannot bypass it.
+ * `key` is 'admin' for the administrator account or 'member:<hash>' per member email.
+ */
+export async function allowLoginAttempt(now = Date.now(), key = 'admin', max = 10) {
   const connection = await pool().getConnection();
   try {
     await connection.beginTransaction();
-    await connection.query("INSERT IGNORE INTO login_attempts (id,attempts,window_start) VALUES ('admin',0,?)", [now]);
-    const [rows] = await connection.query<RowDataPacket[]>("SELECT attempts,window_start FROM login_attempts WHERE id='admin' FOR UPDATE");
+    await connection.query('INSERT IGNORE INTO login_attempts (id,attempts,window_start) VALUES (?,0,?)', [key, now]);
+    const [rows] = await connection.query<RowDataPacket[]>('SELECT attempts,window_start FROM login_attempts WHERE id=? FOR UPDATE', [key]);
     const expired = now - Number(rows[0].window_start) >= 15 * 60 * 1000;
-    if (!expired && Number(rows[0].attempts) >= 10) { await connection.rollback(); return false; }
-    await connection.query("UPDATE login_attempts SET attempts=?,window_start=? WHERE id='admin'",
-      [expired ? 1 : Number(rows[0].attempts) + 1, expired ? now : rows[0].window_start]);
+    if (!expired && Number(rows[0].attempts) >= max) { await connection.rollback(); return false; }
+    await connection.query('UPDATE login_attempts SET attempts=?,window_start=? WHERE id=?',
+      [expired ? 1 : Number(rows[0].attempts) + 1, expired ? now : rows[0].window_start, key]);
     await connection.commit(); return true;
   } catch (error) { await connection.rollback(); throw error; }
   finally { connection.release(); }

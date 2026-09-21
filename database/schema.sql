@@ -15,6 +15,49 @@ CREATE TABLE IF NOT EXISTS applications (
  INDEX idx_applications_created_at (created_at),
  INDEX idx_applications_pathway (pathway,created_at)
 ) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+-- The `story` column (the third application question) is added by scripts/setup-database.mjs
+-- when it is missing, so existing databases upgrade in place.
 CREATE TABLE IF NOT EXISTS login_attempts (
  id VARCHAR(64) PRIMARY KEY, attempts INT NOT NULL DEFAULT 0, window_start BIGINT NOT NULL
+) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+
+-- Member area ---------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS members (
+ id CHAR(36) PRIMARY KEY,
+ email VARCHAR(254) NOT NULL UNIQUE,
+ full_name VARCHAR(120) NOT NULL DEFAULT '',
+ password_hash VARCHAR(255) NOT NULL,
+ status VARCHAR(16) NOT NULL DEFAULT 'pending',
+ created_at BIGINT NOT NULL,
+ approved_at BIGINT NULL,
+ last_login_at BIGINT NULL,
+ INDEX idx_members_status (status, created_at)
+) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+CREATE TABLE IF NOT EXISTS courses (
+ id CHAR(36) PRIMARY KEY,
+ title VARCHAR(160) NOT NULL,
+ description VARCHAR(400) NOT NULL DEFAULT '',
+ thumbnail_url VARCHAR(600) NOT NULL DEFAULT '',
+ drive_url VARCHAR(600) NOT NULL,
+ sort_order INT NOT NULL DEFAULT 0,
+ is_published TINYINT(1) NOT NULL DEFAULT 1,
+ created_at BIGINT NOT NULL,
+ INDEX idx_courses_order (sort_order, created_at)
+) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+CREATE TABLE IF NOT EXISTS course_access (
+ id CHAR(36) PRIMARY KEY,
+ course_id CHAR(36) NOT NULL,
+ email VARCHAR(254) NOT NULL,
+ created_at BIGINT NOT NULL,
+ UNIQUE KEY uq_course_access (course_id, email),
+ INDEX idx_course_access_email (email),
+ CONSTRAINT fk_course_access_course FOREIGN KEY (course_id) REFERENCES courses(id) ON DELETE CASCADE
+) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+-- Small uploaded images (course thumbnails). Kept in the database so redeploys never lose them.
+CREATE TABLE IF NOT EXISTS media (
+ id CHAR(36) PRIMARY KEY,
+ mime VARCHAR(80) NOT NULL,
+ size INT NOT NULL,
+ bytes MEDIUMBLOB NOT NULL,
+ created_at BIGINT NOT NULL
 ) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;

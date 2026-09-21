@@ -1,13 +1,29 @@
 # Administrator guide
 
-Visit /admin/login and sign in with ADMIN_EMAIL and the password used to generate ADMIN_PASSWORD_HASH.
+Sign in at `/admin/login` with ADMIN_EMAIL and the password used to generate ADMIN_PASSWORD_HASH.
 
-Applications can be filtered by paid interest, scholarship, or earlier network pathway. Open an application to review answers, save private notes, and update its status. Only scholarship applications can receive the scholarship-selected status.
+## Applications
+Every application arrives in your Google Sheet and inbox through n8n, and a copy is listed here.
+Filter by pathway, open one to read the answer, save a private note and a status. Only
+scholarship applications can be marked "Scholarship selected"; that unlocks a selection-email
+draft you send from your own email account, then mark as sent. Older applications (from the
+previous seven-field form) show their original answers.
 
-Selecting an applicant does not send an email. Prepare a draft, review it, send it from your email account, then mark it sent. The timestamp is your manual record, not a delivery receipt.
+## Members
+New accounts created at `/login` appear under **Awaiting approval**. **Approve** lets the
+member into the course area; **Pause** signs them out and blocks sign-in; the key icon resets
+their password to a temporary one that is shown to you once.
 
-Homepage settings use row 3. A missing database uses the existing homepage text, while writes and private admin reads return a clear temporary-unavailability error.
+## Courses
+**Add course**: title, short description, thumbnail (upload or paste an image URL) and the
+Google Drive link. Untick "Visible to members" to hide a course while you prepare it.
+**Access**: paste one or many emails and **Grant**. Remove an email with the ×. A member sees
+a course unlocked only when their sign-in email has been granted access to it.
 
-Sign out using the admin toolbar. Reset your password with npm run admin:password, update Hostinger environment variables and redeploy. Do not commit generated credentials. This also invalidates older sessions.
+## Homepage
+Edits the hero headline and the sentence under it.
 
-The Hostinger database begins empty. Data in the existing Sites deployment has not been copied.
+## Housekeeping
+Sign out from the toolbar. Reset the admin password with `npm run admin:password`, update the
+Hostinger environment variables and redeploy; this also invalidates older sessions.
+Do not commit generated credentials.
