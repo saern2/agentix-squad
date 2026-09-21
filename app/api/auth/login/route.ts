@@ -1,6 +1,6 @@
 import { cookies } from 'next/headers';
 import { sameOrigin } from '@/lib/data';
-import { allowLoginAttempt } from '@/lib/database';
+import { allowLoginAttempt, ensureSchemaOnce } from '@/lib/database';
 import { authConfigured, createSession, verifyPassword, SESSION_COOKIE, SESSION_SECONDS } from '@/lib/admin-session';
 export const runtime='nodejs';
 export async function POST(request:Request){
@@ -13,6 +13,7 @@ export async function POST(request:Request){
     let data;try{data=JSON.parse(body);}catch{return Response.json({error:'Invalid request.'},{status:400});}
     if(!data || typeof data.email!=='string' || typeof data.password!=='string' || data.email.length>254 || data.password.length>256)
       return Response.json({error:'Invalid credentials.'},{status:400});
+    await ensureSchemaOnce();
     if(!await allowLoginAttempt())return Response.json({error:'Too many attempts. Try again in 15 minutes.'},{status:429,headers:{'Retry-After':'900'}});
     if(!await verifyPassword(data.email,data.password))return Response.json({error:'Email or password is incorrect.'},{status:401});
     (await cookies()).set(SESSION_COOKIE,createSession(),{httpOnly:true,secure:process.env.NODE_ENV==='production',sameSite:'strict',path:'/',maxAge:SESSION_SECONDS});

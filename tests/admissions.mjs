@@ -28,7 +28,7 @@ process.env.N8N_WEBHOOK_URL = 'https://n8n.example/webhook/agentix-application';
 let inserted = [], webhookCalls = [], dbFails = false, webhookStatus = 200;
 const db = { prepare: (sql) => ({ bind: (...values) => ({ run: async () => { if (dbFails) throw new Error('db down'); inserted.push({ sql, values }); return { meta: { changes: 1 } }; } }) }) };
 globalThis.fetch = async (url, init) => { webhookCalls.push({ url, body: JSON.parse(init.body), headers: init.headers }); return { ok: webhookStatus < 400, status: webhookStatus }; };
-const route = load('app/api/applications/route.ts', { '@/lib/data': { database: () => db, sameOrigin: (r) => r.headers.get('origin') === 'https://agentix.example' }, '@/lib/application': app, '@/lib/request': load('lib/request.ts') });
+const route = load('app/api/applications/route.ts', { '@/lib/data': { database: () => db, sameOrigin: (r) => r.headers.get('origin') === 'https://agentix.example' }, '@/lib/application': app, '@/lib/request': load('lib/request.ts'), '@/lib/database': { ensureSchemaOnce: async () => ({ ok: true, at: 0 }) } });
 const post = (body, origin = 'https://agentix.example') => route.POST(new Request('https://agentix.example/api/applications', { method: 'POST', body: JSON.stringify(body), headers: { origin } }));
 
 assert.equal((await post(valid, 'https://evil.example')).status, 403);

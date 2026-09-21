@@ -1,6 +1,7 @@
 import { database, sameOrigin } from '@/lib/data';
 import { applicationSchema, toWebhookPayload } from '@/lib/application';
 import { readJson } from '@/lib/request';
+import { ensureSchemaOnce } from '@/lib/database';
 
 export const runtime = 'nodejs';
 
@@ -39,6 +40,7 @@ export async function POST(request: Request) {
   // 1. Keep our own copy (idempotent on submissionId, so a retry never duplicates).
   let stored = false;
   try {
+    await ensureSchemaOnce();
     await database().prepare(
       'INSERT INTO applications (id,name,email,role,experience,story,motivation,goals,example,contribution,commitment,consent_at,status,notes,created_at,first_name,last_name,phone,country,pathway,scholarship_reason) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?) ON DUPLICATE KEY UPDATE id=id',
     ).bind(d.submissionId, d.fullName, d.email, '', d.experience, d.story, '', '', '', '', '', now, 'new', '', now, first, rest.join(' '), d.phone, d.country, d.pathway, '').run();

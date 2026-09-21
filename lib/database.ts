@@ -1,6 +1,6 @@
 import mysql, { type Pool, type RowDataPacket, type ResultSetHeader } from 'mysql2/promise';
 import { mysqlConfig } from './mysql-config.mjs';
-const state = globalThis as typeof globalThis & { agentixPool?: Pool };
+const state = globalThis as typeof globalThis & { agentixPool?: Pool; agentixSchema?: Promise<SchemaStatus> };
 export function pool() {
   return state.agentixPool ??= mysql.createPool({
     ...mysqlConfig(), connectionLimit: 5, waitForConnections: true, queueLimit: 50,
@@ -24,6 +24,33 @@ class Statement {
   }
 }
 export function database() { return { prepare: (sql: string) => new Statement(sql) }; }
+
+export type SchemaStatus = { ok: boolean; error?: string; at: number };
+
+/**
+ * Creates or upgrades the tables once per server process (memoised). Called at
+ * boot by instrumentation.ts and lazily by write routes, so a database that was
+ * never migrated still works after the first request. A failure is remembered
+ * for 60 s and then retried.
+ */
+export function ensureSchemaOnce(): Promise<SchemaStatus> {
+  if (state.agentixSchema) {
+    return state.agentixSchema.then((s) => (s.ok || Date.now() - s.at < 60_000 ? s : (state.agentixSchema = undefined, ensureSchemaOnce())));
+  }
+  state.agentixSchema = (async () => {
+    try {
+      const { ensureSchema } = await import('./schema.mjs');
+      const connection = await pool().getConnection();
+      try { await ensureSchema(connection, console.log); } finally { connection.release(); }
+      return { ok: true, at: Date.now() };
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
+      console.error('Database schema check failed:', message);
+      return { ok: false, error: message, at: Date.now() };
+    }
+  })();
+  return state.agentixSchema;
+}
 
 /**
  * Persistent login throttle shared by all app instances; forged IP headers cannot bypass it.

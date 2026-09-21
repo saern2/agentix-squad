@@ -87,6 +87,13 @@ npm run db:setup
 npm run dev
 ```
 
+## Health check
+
+Open `/api/health` on the deployed site. It reports whether the database answers,
+which tables are missing, and whether admin, member sign-in and the n8n webhook
+are configured. Tables are created automatically at server start and before the
+first write, so a deploy that skips `db:setup` still works.
+
 ## Verification
 
 ```sh

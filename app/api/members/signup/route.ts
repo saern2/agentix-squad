@@ -2,6 +2,7 @@ import { cookies } from 'next/headers';
 import { z } from 'zod';
 import { sameOrigin } from '@/lib/data';
 import { readJson, noStore } from '@/lib/request';
+import { ensureSchemaOnce } from '@/lib/database';
 import { createMember, memberByEmail, publicMember } from '@/lib/members';
 import { createMemberSession, hashPassword, memberAuthConfigured, memberCookieOptions, MEMBER_COOKIE } from '@/lib/member-session';
 
@@ -21,6 +22,7 @@ export async function POST(request: Request) {
   if (!parsed.success) return Response.json({ error: parsed.error.issues[0]?.message || 'Please check the form.' }, { status: 400 });
   const d = parsed.data;
   try {
+    await ensureSchemaOnce();
     if (await memberByEmail(d.email)) return Response.json({ error: 'There is already an account with this email. Try signing in.' }, { status: 409 });
     const member = await createMember({ email: d.email, fullName: d.fullName, passwordHash: await hashPassword(d.password) });
     (await cookies()).set(MEMBER_COOKIE, createMemberSession(member.id, member.password_hash), memberCookieOptions());

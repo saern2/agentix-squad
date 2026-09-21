@@ -50,7 +50,7 @@ let allowed=true,attempt=true,correct=false,cookieSet=false;
 const login=load('app/api/auth/login/route.ts',{
  'next/headers':{cookies:async()=>({set:()=>{cookieSet=true}})},
  '@/lib/data':{sameOrigin:()=>allowed},
- '@/lib/database':{allowLoginAttempt:async()=>attempt},
+ '@/lib/database':{allowLoginAttempt:async()=>attempt,ensureSchemaOnce:async()=>({ok:true,at:0})},
  '@/lib/admin-session':{authConfigured:()=>true,createSession:()=>session,verifyPassword:async()=>correct,SESSION_COOKIE:'agentix_admin',SESSION_SECONDS}
 });
 const request=(body=JSON.stringify({email:'owner@example.test',password}))=>new Request('https://agentix.example/api/auth/login',{method:'POST',body});

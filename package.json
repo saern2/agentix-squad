@@ -10,7 +10,7 @@
     "build": "next build --webpack",
     "start": "next start --hostname 0.0.0.0",
     "typecheck": "tsc --noEmit",
-    "test": "node tests/admissions.mjs && node --experimental-strip-types tests/hostinger.mjs && node --experimental-strip-types tests/members.mjs",
+    "test": "node tests/schema.mjs && node tests/admissions.mjs && node --experimental-strip-types tests/hostinger.mjs && node --experimental-strip-types tests/members.mjs",
     "db:setup": "node scripts/setup-database.mjs",
     "admin:password": "node scripts/admin-password.mjs"
   },

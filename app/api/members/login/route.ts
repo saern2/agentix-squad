@@ -2,7 +2,7 @@ import { cookies } from 'next/headers';
 import { createHash } from 'node:crypto';
 import { z } from 'zod';
 import { sameOrigin } from '@/lib/data';
-import { allowLoginAttempt } from '@/lib/database';
+import { allowLoginAttempt, ensureSchemaOnce } from '@/lib/database';
 import { readJson, noStore } from '@/lib/request';
 import { memberByEmail, publicMember, touchLogin } from '@/lib/members';
 import { checkPassword, createMemberSession, memberAuthConfigured, memberCookieOptions, MEMBER_COOKIE } from '@/lib/member-session';
@@ -19,6 +19,7 @@ export async function POST(request: Request) {
   if (!parsed.success) return Response.json({ error: 'Enter your email and password.' }, { status: 400 });
   const { email, password } = parsed.data;
   try {
+    await ensureSchemaOnce();
     const key = 'member:' + createHash('sha256').update(email).digest('hex').slice(0, 40);
     if (!await allowLoginAttempt(Date.now(), key, 10)) return Response.json({ error: 'Too many attempts. Try again in 15 minutes.' }, { status: 429, headers: { 'Retry-After': '900' } });
     const member = await memberByEmail(email);
