@@ -8,12 +8,32 @@ export async function getSettings(){
   catch { console.error('Homepage settings unavailable; using defaults.'); return defaults; }
 }
 export async function isAdmin(){return validSession((await cookies()).get(SESSION_COOKIE)?.value);}
+
+/** Host name without port or a leading "www.", so apex and www are the same site. */
+function siteName(hostOrUrl: string): string | null {
+  try {
+    const host = /^[a-z]+:\/\//i.test(hostOrUrl) ? new URL(hostOrUrl).host : hostOrUrl;
+    return host.trim().toLowerCase().replace(/:\d+$/, '').replace(/^www\./, '') || null;
+  } catch { return null; }
+}
+
+/**
+ * CSRF guard for state-changing requests. A request passes when the browser
+ * says it is same-origin (Sec-Fetch-Site, which scripts cannot forge), or when
+ * its Origin matches the site: APP_URL, the host the proxy forwarded, or the
+ * host the request arrived on. Requests without an Origin header are refused.
+ */
 export function sameOrigin(request:Request){
   const origin=request.headers.get('origin');
   if(!origin)return false;
-  try {
-    // APP_URL is explicit because reverse proxies can change the internal request URL.
-    const expected=new URL(process.env.APP_URL || (process.env.NODE_ENV==='production' ? '' : request.url)).origin;
-    return origin===expected;
-  } catch { return false; }
+  if(request.headers.get('sec-fetch-site')==='same-origin')return true;
+  const requested=siteName(origin);
+  if(!requested)return false;
+  const candidates=[
+    process.env.APP_URL,
+    request.headers.get('x-forwarded-host')?.split(',')[0],
+    request.headers.get('host'),
+    process.env.NODE_ENV==='production' ? undefined : request.url,
+  ];
+  return candidates.some(c=>c && siteName(c)===requested);
 }

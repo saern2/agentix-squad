@@ -33,8 +33,18 @@ process.env.APP_URL='https://agentix.example';process.env.NODE_ENV='production';
 let cookie;
 const data=load('lib/data.ts',{'next/headers':{cookies:async()=>({get:()=>cookie})},'./database':{database:()=>({})},'./admin-session':{SESSION_COOKIE:'agentix_admin',validSession}});
 assert(data.sameOrigin(new Request('http://internal:3000/api',{headers:{origin:'https://agentix.example'}})));
+assert(data.sameOrigin(new Request('http://internal:3000/api',{headers:{origin:'https://www.agentix.example'}})),'www is the same site');
+assert(data.sameOrigin(new Request('http://internal:3000/api',{headers:{origin:'https://other.example','sec-fetch-site':'same-origin'}})),'browser same-origin signal');
+assert(data.sameOrigin(new Request('http://internal:3000/api',{headers:{origin:'https://custom.example','x-forwarded-host':'custom.example'}})),'proxy-forwarded host');
+assert(data.sameOrigin(new Request('http://internal:3000/api',{headers:{origin:'https://custom.example',host:'custom.example:3000'}})),'request host');
 assert.equal(data.sameOrigin(new Request('https://agentix.example/api',{headers:{origin:'https://evil.example'}})),false);
+assert.equal(data.sameOrigin(new Request('https://agentix.example/api',{headers:{origin:'https://evil.example','sec-fetch-site':'cross-site'}})),false);
+assert.equal(data.sameOrigin(new Request('https://agentix.example/api',{headers:{origin:'https://evil.example',host:'agentix.example'}})),false);
 assert.equal(data.sameOrigin(new Request('https://agentix.example/api')),false);
+const saved=process.env.APP_URL;delete process.env.APP_URL;
+assert(data.sameOrigin(new Request('http://internal:3000/api',{headers:{origin:'https://agentixsquad.com',host:'agentixsquad.com'}})),'works without APP_URL');
+assert.equal(data.sameOrigin(new Request('https://agentix.example/api',{headers:{origin:'https://evil.example'}})),false);
+process.env.APP_URL=saved;
 assert.equal(await data.isAdmin(),false);cookie={value:session};assert.equal(await data.isAdmin(),true);cookie={value:'forged'};assert.equal(await data.isAdmin(),false);
 let allowed=true,attempt=true,correct=false,cookieSet=false;
 const login=load('app/api/auth/login/route.ts',{
