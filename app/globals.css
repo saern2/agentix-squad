@@ -326,3 +326,19 @@ label.check input{width:18px;height:18px;accent-color:#79b7ff}
 form.nav-cta,header form{margin:0}
 [data-slot=tabs-list]{margin-bottom:6px;flex-wrap:wrap;height:auto}
 @media(max-width:600px){.member-nav{display:none}header form .nav-cta,header a.nav-cta{padding:9px 12px;font-size:.8rem;gap:6px;margin:0}}
+
+/* ============================================================ account-first form + member cards + bulk access */
+.apply-wide{grid-column:1/-1}
+.apply-note{display:flex;align-items:center;gap:7px;font-size:.85rem;color:#9fb2cc;margin:0 0 18px}
+.apply-grid .apply-note{margin:-4px 0 12px}
+.member-card{border-top:1px solid #ffffff10;padding:14px 0}
+.member-card .member-row{border-top:0;padding:0}
+.member-card .review-details summary{padding-top:8px}
+.member-row .muted{display:block;margin-top:3px}
+.member-row .status-pill.small{margin:0 6px 0 0}
+.access-bulk{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:12px}
+.access-bulk .text-link{background:none;border:0;cursor:pointer;font:inherit;font-size:.85rem}
+.access-except{display:block;margin:0 0 12px;font-size:.85rem}
+.access-except textarea{margin-top:8px;background:#ffffff05!important;border-color:#ffffff1f!important;border-radius:8px!important}
+.thumb-picker .small-print{margin:0;font-size:.75rem}
+

@@ -10,14 +10,19 @@ draft you send from your own email account, then mark as sent. Older application
 previous seven-field form) show their original answers.
 
 ## Members
-New accounts created at `/login` appear under **Awaiting approval**. **Approve** lets the
+This is the main tab. Every applicant creates an account in question 1, so each person is
+listed here with their application (pathway, starting level, answer) and a review form.
+"Signed up only" means they created an account at `/login` without applying. New accounts
+appear under **Awaiting approval**. **Approve** lets the
 member into the course area; **Pause** signs them out and blocks sign-in; the key icon resets
 their password to a temporary one that is shown to you once.
 
 ## Courses
 **Add course**: title, short description, thumbnail (upload or paste an image URL) and the
 Google Drive link. Untick "Visible to members" to hide a course while you prepare it.
-**Access**: paste one or many emails and **Grant**. Remove an email with the ×. A member sees
+**Access**: **Grant to all approved members** (with an optional "except" list), grant specific
+emails, or **Remove everyone**. Remove one email with the ×. Thumbnails can be any size; they
+are resized in your browser before upload. A member sees
 a course unlocked only when their sign-in email has been granted access to it.
 
 ## Homepage

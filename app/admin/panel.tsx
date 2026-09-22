@@ -8,6 +8,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Notice } from '../member-shell';
 import { pathwayLabel, statuses, statusLabels } from '@/lib/application';
+import { resizeImage } from '@/lib/resize-image';
 
 /* ------------------------------------------------------------------ shared */
 async function api<T>(url: string, init?: RequestInit): Promise<T> {
@@ -19,7 +20,7 @@ async function api<T>(url: string, init?: RequestInit): Promise<T> {
 const msg = (e: unknown, fallback: string) => (e instanceof Error ? e.message : fallback);
 const when = (t: number | null) => (t ? new Date(Number(t)).toLocaleDateString() : '—');
 
-/* ------------------------------------------------------------------ applications */
+/* ------------------------------------------------------------------ applications (review) */
 type Application = { id: string; name: string; email: string; phone: string; country: string; pathway: string; experience: string; story: string | null; scholarship_reason: string; motivation: string; goals: string; example: string; contribution: string; commitment: string; role: string; status: string; notes: string; created_at: number; selection_email_sent_at: number | null };
 type ApplicationsData = { applications: Application[]; counts: { total: number; pending: number }; settings: { headline: string; description: string }; page: number };
 
@@ -49,16 +50,29 @@ function SelectionEmail({ row, onSaved }: { row: Application; onSaved: () => voi
   );
 }
 
-function ApplicationRow({ row, onSaved }: { row: Application; onSaved: () => void }) {
-  const [status, setStatus] = useState(row.status);
-  const [notes, setNotes] = useState(row.notes);
+function ReviewForm({ id, pathway, initialStatus, initialNotes, onSaved }: { id: string; pathway: string; initialStatus: string; initialNotes: string; onSaved: () => void }) {
+  const [status, setStatus] = useState(initialStatus);
+  const [notes, setNotes] = useState(initialNotes);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState('');
   async function save(e: React.FormEvent) {
     e.preventDefault(); setBusy(true); setNotice('');
-    try { await api('/api/admin', { method: 'PATCH', body: JSON.stringify({ action: 'review', id: row.id, status, notes }) }); setNotice('Saved.'); onSaved(); }
+    try { await api('/api/admin', { method: 'PATCH', body: JSON.stringify({ action: 'review', id, status, notes }) }); setNotice('Saved.'); onSaved(); }
     catch (err) { setNotice(msg(err, 'Could not save.')); } finally { setBusy(false); }
   }
+  return (
+    <form onSubmit={save} className="review-form">
+      <div className="select-field">
+        <label id={'status-' + id}>Application status</label>
+        <Select value={status} onValueChange={setStatus}><SelectTrigger aria-labelledby={'status-' + id}><SelectValue /></SelectTrigger><SelectContent>{statuses.filter((s) => s !== 'scholarship_selected' || pathway === 'scholarship').map((s) => <SelectItem key={s} value={s}>{statusLabels[s]}</SelectItem>)}</SelectContent></Select>
+      </div>
+      <label>Private notes<Textarea rows={3} maxLength={10000} value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Your thoughts, questions to follow up, decision." /></label>
+      <div className="application-actions"><Button size="sm" disabled={busy} type="submit">{busy ? 'Saving…' : 'Save review'}</Button><span className="muted" role="status">{notice}</span></div>
+    </form>
+  );
+}
+
+function ApplicationRow({ row, onSaved }: { row: Application; onSaved: () => void }) {
   const legacy = !row.story;
   const answers: [string, string][] = legacy
     ? [['What they do', row.role], ...(row.scholarship_reason ? [['Scholarship reason', row.scholarship_reason] as [string, string]] : []), ['Motivation', row.motivation], ['Goals', row.goals], ['Example', row.example], ['Contribution', row.contribution], ['Weekly time', row.commitment]]
@@ -75,14 +89,7 @@ function ApplicationRow({ row, onSaved }: { row: Application; onSaved: () => voi
       <details className="review-details">
         <summary>Read and review</summary>
         {answers.map(([label, value]) => <div key={label}><h4>{label}</h4><p className="review-answer">{value || '—'}</p></div>)}
-        <form onSubmit={save} className="review-form">
-          <div className="select-field">
-            <label id={'status-' + row.id}>Status</label>
-            <Select value={status} onValueChange={setStatus}><SelectTrigger aria-labelledby={'status-' + row.id}><SelectValue /></SelectTrigger><SelectContent>{statuses.filter((s) => s !== 'scholarship_selected' || row.pathway === 'scholarship').map((s) => <SelectItem key={s} value={s}>{statusLabels[s]}</SelectItem>)}</SelectContent></Select>
-          </div>
-          <label>Private notes<Textarea rows={3} maxLength={10000} value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Your thoughts, questions to follow up, decision." /></label>
-          <div className="application-actions"><Button size="sm" disabled={busy} type="submit">{busy ? 'Saving…' : 'Save review'}</Button><span className="muted" role="status">{notice}</span></div>
-        </form>
+        <ReviewForm id={row.id} pathway={row.pathway} initialStatus={row.status} initialNotes={row.notes} onSaved={onSaved} />
         {row.pathway === 'scholarship' && row.status === 'scholarship_selected' && <SelectionEmail row={row} onSaved={onSaved} />}
       </details>
     </article>
@@ -125,17 +132,51 @@ function Applications({ sheetUrl, webhookConfigured }: { sheetUrl: string; webho
   );
 }
 
-/* ------------------------------------------------------------------ members */
-type Member = { id: string; email: string; full_name: string; status: 'pending' | 'approved' | 'blocked'; created_at: number; approved_at: number | null; last_login_at: number | null };
+/* ------------------------------------------------------------------ members (people + their application) */
+type MemberApplication = { id: string; pathway: string; experience: string; story: string | null; status: string; notes: string; created_at: number };
+type Member = { id: string; email: string; full_name: string; phone: string; country: string; status: 'pending' | 'approved' | 'blocked'; created_at: number; approved_at: number | null; last_login_at: number | null; application: MemberApplication | null };
 const memberStatus: Record<Member['status'], string> = { pending: 'Awaiting approval', approved: 'Approved', blocked: 'Paused' };
+
+function MemberRow({ m, busy, onStatus, onReset, onSaved }: { m: Member; busy: boolean; onStatus: (s: Member['status']) => void; onReset: () => void; onSaved: () => void }) {
+  const a = m.application;
+  return (
+    <article className="member-card">
+      <div className="member-row">
+        <div>
+          <strong>{m.full_name || '—'}</strong>
+          <div className="muted"><a href={`mailto:${m.email}`}>{m.email}</a>{m.phone && <> · {m.phone}</>}{m.country && <> · {m.country}</>}</div>
+          <div className="muted">
+            {a ? <><span className={`status-pill small status-app-${a.status}`}>{statusLabels[a.status] || a.status}</span> {pathwayLabel(a.pathway)} · {a.experience} · applied {when(a.created_at)}</> : <span className="status-pill small">Signed up only, no application yet</span>}
+            <small> · joined {when(m.created_at)}</small>
+          </div>
+        </div>
+        <span className={`status-pill status-${m.status}`}>{memberStatus[m.status]}</span>
+        <div className="row-actions">
+          {m.status !== 'approved' && <Button size="sm" className="primary-button" disabled={busy} onClick={() => onStatus('approved')}><UserCheck size={15} /> Approve</Button>}
+          {m.status !== 'blocked' && <Button size="sm" variant="outline" disabled={busy} onClick={() => onStatus('blocked')}><UserX size={15} /> {m.status === 'approved' ? 'Pause' : 'Decline'}</Button>}
+          <Button size="sm" variant="ghost" disabled={busy} onClick={onReset} aria-label="Reset password"><KeyRound size={15} /></Button>
+        </div>
+      </div>
+      {a && (
+        <details className="review-details">
+          <summary>Read application and review</summary>
+          <h4>Why Agentix Squad, and what they will build</h4>
+          <p className="review-answer">{a.story || '—'}</p>
+          <ReviewForm id={a.id} pathway={a.pathway} initialStatus={a.status} initialNotes={a.notes} onSaved={onSaved} />
+        </details>
+      )}
+    </article>
+  );
+}
 
 function Members() {
   const [rows, setRows] = useState<Member[]>([]);
+  const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState('');
   const [query, setQuery] = useState('');
   const [reset, setReset] = useState<{ email: string; password: string } | null>(null);
-  const load = useCallback(async () => { try { setRows((await api<{ members: Member[] }>('/api/admin/members')).members); setError(''); } catch (e) { setError(msg(e, 'Could not load members.')); } }, []);
+  const load = useCallback(async () => { try { setRows((await api<{ members: Member[] }>('/api/admin/members')).members); setError(''); } catch (e) { setError(msg(e, 'Could not load members.')); } finally { setLoading(false); } }, []);
   useEffect(() => { load(); }, [load]);
   async function setStatus(id: string, status: Member['status']) { setBusy(id); try { await api('/api/admin/members', { method: 'PATCH', body: JSON.stringify({ action: 'status', id, status }) }); await load(); } catch (e) { setError(msg(e, 'Could not update.')); } finally { setBusy(''); } }
   async function resetPassword(m: Member) {
@@ -143,28 +184,23 @@ function Members() {
     setBusy(m.id); try { const r = await api<{ password: string }>('/api/admin/members', { method: 'PATCH', body: JSON.stringify({ action: 'reset_password', id: m.id }) }); setReset({ email: m.email, password: r.password }); } catch (e) { setError(msg(e, 'Could not reset.')); } finally { setBusy(''); }
   }
   const q = query.trim().toLowerCase();
-  const shown = rows.filter((r) => !q || r.email.includes(q) || r.full_name.toLowerCase().includes(q));
+  const shown = rows.filter((r) => !q || r.email.includes(q) || r.full_name.toLowerCase().includes(q) || (r.country || '').toLowerCase().includes(q));
   const pending = shown.filter((r) => r.status === 'pending'), rest = shown.filter((r) => r.status !== 'pending');
-  const row = (r: Member) => (
-    <div className="member-row" key={r.id}>
-      <div><strong>{r.full_name || '—'}</strong><br /><a href={`mailto:${r.email}`}>{r.email}</a><small> · joined {when(r.created_at)}{r.last_login_at ? ` · last sign in ${when(r.last_login_at)}` : ''}</small></div>
-      <span className={`status-pill status-${r.status}`}>{memberStatus[r.status]}</span>
-      <div className="row-actions">
-        {r.status !== 'approved' && <Button size="sm" className="primary-button" disabled={busy === r.id} onClick={() => setStatus(r.id, 'approved')}><UserCheck size={15} /> Approve</Button>}
-        {r.status !== 'blocked' && <Button size="sm" variant="outline" disabled={busy === r.id} onClick={() => setStatus(r.id, 'blocked')}><UserX size={15} /> {r.status === 'approved' ? 'Pause' : 'Decline'}</Button>}
-        <Button size="sm" variant="ghost" disabled={busy === r.id} onClick={() => resetPassword(r)} aria-label="Reset password"><KeyRound size={15} /></Button>
-      </div>
-    </div>
-  );
+  const row = (m: Member) => <MemberRow key={m.id} m={m} busy={busy === m.id} onStatus={(s) => setStatus(m.id, s)} onReset={() => resetPassword(m)} onSaved={load} />;
   return (
     <div className="admin-card">
-      <div className="admin-header"><h2>Members</h2><Input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search name or email" className="search" /></div>
+      <div className="admin-header">
+        <div><h2>Members</h2><span className="muted">Everyone who signed up, with their application. Approve to open the course area.</span></div>
+        <div className="row-actions"><Input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search name, email, country" className="search" /><Button size="sm" variant="outline" onClick={load}>Refresh</Button></div>
+      </div>
       {error && <Notice kind="error">{error}</Notice>}
       {reset && <Notice kind="success">Temporary password for <strong>{reset.email}</strong>: <code>{reset.password}</code> — send it to them privately. It is shown only once. <button type="button" className="text-link small" onClick={() => setReset(null)}>Dismiss</button></Notice>}
-      {pending.length > 0 && <><h3 className="group-title"><Users size={16} /> Awaiting approval · {pending.length}</h3>{pending.map(row)}</>}
-      <h3 className="group-title">Everyone · {rest.length}</h3>
-      {rest.length === 0 && <p className="muted">No approved members yet.</p>}
-      {rest.map(row)}
+      {loading ? <p className="muted">Loading…</p> : <>
+        {pending.length > 0 && <><h3 className="group-title"><Users size={16} /> Awaiting approval · {pending.length}</h3>{pending.map(row)}</>}
+        <h3 className="group-title">Approved and paused · {rest.length}</h3>
+        {rest.length === 0 && pending.length === 0 && <p className="muted">Nobody has signed up yet. New sign-ups appear here the moment they create an account on the website.</p>}
+        {rest.map(row)}
+      </>}
     </div>
   );
 }
@@ -178,12 +214,18 @@ const emptyCourse: CourseInput = { title: '', description: '', thumbnail_url: ''
 function CourseEditor({ course, onDone }: { course?: Course; onDone: () => void }) {
   const [form, setForm] = useState<CourseInput>(course ? { title: course.title, description: course.description, thumbnail_url: course.thumbnail_url, drive_url: course.drive_url, is_published: !!course.is_published, sort_order: course.sort_order } : emptyCourse);
   const [busy, setBusy] = useState(false);
+  const [uploading, setUploading] = useState('');
   const [error, setError] = useState('');
   const set = <K extends keyof CourseInput>(k: K, v: CourseInput[K]) => setForm((f) => ({ ...f, [k]: v }));
   async function upload(file?: File) {
-    if (!file) return; setBusy(true); setError('');
-    try { const fd = new FormData(); fd.append('file', file); set('thumbnail_url', (await api<{ url: string }>('/api/media/upload', { method: 'POST', body: fd })).url); }
-    catch (e) { setError(msg(e, 'Upload failed.')); } finally { setBusy(false); }
+    if (!file) return; setError('');
+    try {
+      setUploading('Resizing…');
+      const small = await resizeImage(file);
+      setUploading('Uploading…');
+      const fd = new FormData(); fd.append('file', small);
+      set('thumbnail_url', (await api<{ url: string }>('/api/media/upload', { method: 'POST', body: fd })).url);
+    } catch (e) { setError(msg(e, 'Upload failed.')); } finally { setUploading(''); }
   }
   async function save(e: React.FormEvent) {
     e.preventDefault(); setError(''); setBusy(true);
@@ -195,7 +237,8 @@ function CourseEditor({ course, onDone }: { course?: Course; onDone: () => void 
       <div className="course-editor-grid">
         <div className="thumb-picker">
           {form.thumbnail_url ? <img src={form.thumbnail_url} alt="" /> : <span className="thumb-empty"><ImagePlus size={26} /> Thumbnail</span>}
-          <label className="thumb-upload"><input type="file" accept="image/png,image/jpeg,image/webp,image/gif" onChange={(e) => upload(e.target.files?.[0])} disabled={busy} /><span>{form.thumbnail_url ? 'Replace image' : 'Upload image (≤ 800 KB)'}</span></label>
+          <label className="thumb-upload"><input type="file" accept="image/*" onChange={(e) => upload(e.target.files?.[0])} disabled={busy || !!uploading} /><span>{uploading || (form.thumbnail_url ? 'Replace image' : 'Upload image')}</span></label>
+          <span className="muted small-print">Any size works; it is resized in your browser.</span>
           <Input value={form.thumbnail_url} onChange={(e) => set('thumbnail_url', e.target.value)} placeholder="…or paste an image URL" />
         </div>
         <div>
@@ -210,7 +253,7 @@ function CourseEditor({ course, onDone }: { course?: Course; onDone: () => void 
       </div>
       {error && <Notice kind="error">{error}</Notice>}
       <div className="application-actions">
-        <Button type="submit" className="primary-button" disabled={busy}>{busy ? 'Saving…' : course ? 'Save changes' : 'Add course'}</Button>
+        <Button type="submit" className="primary-button" disabled={busy || !!uploading}>{busy ? 'Saving…' : course ? 'Save changes' : 'Add course'}</Button>
         <Button type="button" variant="ghost" onClick={onDone} disabled={busy}>Cancel</Button>
       </div>
     </form>
@@ -219,19 +262,26 @@ function CourseEditor({ course, onDone }: { course?: Course; onDone: () => void 
 
 function AccessList({ course, onChange }: { course: Course; onChange: () => void }) {
   const [text, setText] = useState('');
+  const [except, setExcept] = useState('');
+  const [showExcept, setShowExcept] = useState(false);
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState('');
-  async function grant(e: React.FormEvent) {
-    e.preventDefault(); setBusy(true); setNote('');
-    try { const r = await api<{ added: number; skipped: number }>('/api/admin/courses/access', { method: 'POST', body: JSON.stringify({ courseId: course.id, emails: text }) }); setText(''); setNote(`Access granted to ${r.added} email${r.added === 1 ? '' : 's'}${r.skipped ? ` (${r.skipped} already had it)` : ''}.`); onChange(); }
-    catch (err) { setNote(msg(err, 'Could not grant access.')); } finally { setBusy(false); }
-  }
-  async function revoke(id: string) { setBusy(true); try { await api('/api/admin/courses/access', { method: 'DELETE', body: JSON.stringify({ id }) }); onChange(); } catch (err) { setNote(msg(err, 'Could not remove.')); } finally { setBusy(false); } }
+  async function run(label: string, fn: () => Promise<string>) { setBusy(true); setNote(''); try { setNote(await fn()); onChange(); } catch (err) { setNote(msg(err, label)); } finally { setBusy(false); } }
+  const grant = (e: React.FormEvent) => { e.preventDefault(); run('Could not grant access.', async () => { const r = await api<{ added: number; skipped: number }>('/api/admin/courses/access', { method: 'POST', body: JSON.stringify({ courseId: course.id, emails: text }) }); setText(''); return `Access granted to ${r.added} email${r.added === 1 ? '' : 's'}${r.skipped ? ` (${r.skipped} already had it)` : ''}.`; }); };
+  const grantAll = () => { if (!window.confirm(`Grant “${course.title}” to every approved member${except.trim() ? ' except the listed emails' : ''}?`)) return; run('Could not grant access.', async () => { const r = await api<{ added: number; skipped: number; total: number; excluded: number }>('/api/admin/courses/access', { method: 'POST', body: JSON.stringify({ courseId: course.id, all: true, except }) }); setExcept(''); setShowExcept(false); return `Granted to ${r.added} of ${r.total} approved members${r.excluded ? ` (${r.excluded} excluded)` : ''}${r.skipped ? ` (${r.skipped} already had it)` : ''}.`; }); };
+  const removeAll = () => { if (!window.confirm(`Remove everyone from “${course.title}”?`)) return; run('Could not remove.', async () => { const r = await api<{ removed: number }>('/api/admin/courses/access', { method: 'DELETE', body: JSON.stringify({ courseId: course.id, all: true }) }); return `Removed ${r.removed} member${r.removed === 1 ? '' : 's'}.`; }); };
+  const revoke = (id: string) => run('Could not remove.', async () => { await api('/api/admin/courses/access', { method: 'DELETE', body: JSON.stringify({ id }) }); return ''; });
   return (
     <div className="access">
+      <div className="access-bulk">
+        <Button type="button" size="sm" className="primary-button" disabled={busy} onClick={grantAll}><Users size={14} /> Grant to all approved members</Button>
+        <button type="button" className="text-link small" onClick={() => setShowExcept(!showExcept)}>{showExcept ? 'Hide exceptions' : '…except some'}</button>
+        {course.access.length > 0 && <Button type="button" size="sm" variant="ghost" disabled={busy} onClick={removeAll}><Trash2 size={14} /> Remove everyone</Button>}
+      </div>
+      {showExcept && <label className="access-except">Do not grant to these emails<Textarea value={except} onChange={(e) => setExcept(e.target.value)} rows={2} placeholder="one per line or comma-separated" /></label>}
       <form onSubmit={grant} className="access-form">
-        <label><span className="sr-only">Emails to grant</span><Textarea value={text} onChange={(e) => setText(e.target.value)} rows={2} placeholder="Paste emails, one per line or comma-separated" /></label>
-        <Button type="submit" size="sm" className="primary-button" disabled={busy || !text.trim()}><Lock size={14} /> Grant access</Button>
+        <label><span className="sr-only">Emails to grant</span><Textarea value={text} onChange={(e) => setText(e.target.value)} rows={2} placeholder="Or grant specific emails: one per line or comma-separated" /></label>
+        <Button type="submit" size="sm" variant="outline" disabled={busy || !text.trim()}><Lock size={14} /> Grant these</Button>
       </form>
       {note && <Notice kind="info">{note}</Notice>}
       <div className="access-chips">
@@ -305,14 +355,14 @@ function Homepage() {
 /* ------------------------------------------------------------------ panel */
 export default function Admin({ sheetUrl, webhookConfigured }: { sheetUrl: string; webhookConfigured: boolean }) {
   return <>
-    <div className="page-head"><div><div className="eyebrow">AGENTIX SQUAD / ADMIN</div><h1>Applications, members, <em>courses.</em></h1></div></div>
-    <Tabs defaultValue="applications">
-      <TabsList><TabsTrigger value="applications">Applications</TabsTrigger><TabsTrigger value="members">Members</TabsTrigger><TabsTrigger value="courses">Courses</TabsTrigger><TabsTrigger value="homepage">Homepage</TabsTrigger></TabsList>
-      <TabsContent value="applications"><Applications sheetUrl={sheetUrl} webhookConfigured={webhookConfigured} /></TabsContent>
+    <div className="page-head"><div><div className="eyebrow">AGENTIX SQUAD / ADMIN</div><h1>Members, applications, <em>courses.</em></h1></div></div>
+    <Tabs defaultValue="members">
+      <TabsList><TabsTrigger value="members">Members</TabsTrigger><TabsTrigger value="applications">Applications</TabsTrigger><TabsTrigger value="courses">Courses</TabsTrigger><TabsTrigger value="homepage">Homepage</TabsTrigger></TabsList>
       <TabsContent value="members"><Members /></TabsContent>
+      <TabsContent value="applications"><Applications sheetUrl={sheetUrl} webhookConfigured={webhookConfigured} /></TabsContent>
       <TabsContent value="courses"><Courses /></TabsContent>
       <TabsContent value="homepage"><Homepage /></TabsContent>
     </Tabs>
-    <p className="muted small-print">Approving a member lets them into the course area. Granting access on a course unlocks that course’s Drive link for that email.</p>
+    <p className="muted small-print">Every applicant creates an account first, so Members is the full list. Approving a member opens the course area; granting access on a course unlocks its Drive link.</p>
   </>;
 }

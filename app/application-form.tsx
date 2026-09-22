@@ -1,32 +1,45 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
-import { ArrowLeft, ArrowRight, Check, CheckCircle2, Lock, Sparkles } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Check, CheckCircle2, Lock, Sparkles, UserCheck } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
-import { applicationSchema, levels, pathways, STORY_MIN, STORY_MAX, type Pathway } from '@/lib/application';
+import { accountSchema, answersSchema, levels, pathways, pathwayLabel, STORY_MIN, STORY_MAX, type Pathway } from '@/lib/application';
 
-type Draft = { fullName: string; email: string; phone: string; country: string; experience: string; story: string; website: string };
-const empty: Draft = { fullName: '', email: '', phone: '', country: '', experience: '', story: '', website: '' };
+/** What the server knows about the visitor: signed in or not, and whether they already applied. */
+export type Applicant = { name: string; email: string; status: 'pending' | 'approved' | 'blocked'; applied: { pathway: string; at: number } | null };
+
+type Account = { fullName: string; email: string; phone: string; country: string; password: string; website: string };
+type Answers = { experience: string; story: string };
+const emptyAccount: Account = { fullName: '', email: '', phone: '', country: '', password: '', website: '' };
 
 const questions = [
-  { kicker: 'Question 1', title: <>First, <em>who are you?</em></>, lead: 'So we know who we are talking to and where to reply.' },
+  { kicker: 'Question 1', title: <>First, <em>who are you?</em></>, lead: 'This creates your member account, so your courses are ready the moment you are approved.' },
   { kicker: 'Question 2', title: <>How would you <em>like to join?</em></>, lead: 'Pick a path and tell us where you are starting from.' },
   { kicker: 'Question 3', title: <>Why Agentix Squad, and <em>what will you build?</em></>, lead: 'Plain words are perfect. This is the part we read most carefully.' },
 ];
-const stepFields: (keyof Draft | 'pathway')[][] = [['fullName', 'email', 'phone', 'country'], ['pathway', 'experience'], ['story']];
 
-export default function ApplicationForm({ pathway, onPathwayChange }: { pathway: Pathway; onPathwayChange: (value: Pathway) => void }) {
-  const [data, setData] = useState<Draft>(empty);
-  const [step, setStep] = useState(0);
+async function post<T>(url: string, body: unknown): Promise<T & { error?: string }> {
+  const r = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+  const j = (await r.json().catch(() => ({}))) as T & { error?: string };
+  if (!r.ok) throw new Error(j.error || 'Something went wrong. Please try again.');
+  return j;
+}
+
+export default function ApplicationForm({ pathway, onPathwayChange, applicant }: { pathway: Pathway; onPathwayChange: (value: Pathway) => void; applicant: Applicant | null }) {
+  const [account, setAccount] = useState<Account>(emptyAccount);
+  const [answers, setAnswers] = useState<Answers>({ experience: '', story: '' });
+  const [signedIn, setSignedIn] = useState<{ name: string; email: string } | null>(applicant ? { name: applicant.name, email: applicant.email } : null);
+  const [step, setStep] = useState(applicant ? 1 : 0);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
-  const [done, setDone] = useState(false);
+  const [done, setDone] = useState<{ name: string; email: string } | null>(null);
   const submissionId = useRef('');
   const heading = useRef<HTMLHeadingElement>(null);
   const first = useRef(true);
 
-  const set = (key: keyof Draft, value: string) => { setData((d) => ({ ...d, [key]: value })); setError(''); };
+  const setA = (key: keyof Account, value: string) => { setAccount((d) => ({ ...d, [key]: value })); setError(''); };
+  const setQ = (key: keyof Answers, value: string) => { setAnswers((d) => ({ ...d, [key]: value })); setError(''); };
 
   useEffect(() => {
     if (first.current) { first.current = false; return; }
@@ -36,58 +49,76 @@ export default function ApplicationForm({ pathway, onPathwayChange }: { pathway:
     (field ?? heading.current)?.focus({ preventScroll: true });
   }, [step]);
 
-  function validate(upTo: number) {
-    if (!submissionId.current) submissionId.current = crypto.randomUUID();
-    const parsed = applicationSchema.safeParse({ ...data, pathway, submissionId: submissionId.current });
-    if (parsed.success) return { ok: true as const, value: parsed.data };
-    const wanted = stepFields.slice(0, upTo + 1).flat();
-    const issue = parsed.error.issues.find((i) => wanted.includes(String(i.path[0]) as keyof Draft));
-    if (!issue) return { ok: true as const, value: null };
-    const at = stepFields.findIndex((f) => f.includes(String(issue.path[0]) as keyof Draft));
-    return { ok: false as const, message: issue.message, at: at < 0 ? upTo : at };
-  }
-
-  function next() {
-    const result = validate(step);
-    if (!result.ok) { setError(result.message); setStep(result.at); return; }
-    setError('');
-    setStep(step + 1);
-  }
-
-  async function submit(e: React.FormEvent<HTMLFormElement>) {
-    e.preventDefault();
-    if (step < 2) { next(); return; }
-    if (data.website) { setDone(true); return; } // honeypot filled: pretend success, send nothing
-    const result = validate(2);
-    if (!result.ok) { setError(result.message); setStep(result.at); return; }
-    if (!result.value) return;
+  /** Question 1 → create the account (or sign in to an existing one), then continue. */
+  async function submitAccount() {
+    if (account.website) { setDone({ name: account.fullName, email: account.email }); return; } // honeypot
+    const parsed = accountSchema.safeParse(account);
+    if (!parsed.success) { setError(parsed.error.issues[0]?.message || 'Please check your details.'); return; }
     setBusy(true); setError('');
     try {
-      const response = await fetch('/api/applications', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(result.value) });
-      const json = (await response.json().catch(() => ({}))) as { error?: string; reference?: string };
-      if (!response.ok || !json.reference) throw new Error(json.error || 'We could not send your application just now. Your answers are still here, please try again.');
-      setDone(true);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'We could not send your application just now. Your answers are still here, please try again.');
-    } finally { setBusy(false); }
+      const r = await post<{ member: { full_name: string; email: string } }>('/api/members/signup', parsed.data);
+      setSignedIn({ name: r.member.full_name, email: r.member.email });
+      setStep(1);
+    } catch (e) { setError(e instanceof Error ? e.message : 'Could not create your account.'); }
+    finally { setBusy(false); }
+  }
+
+  /** Question 3 → send the answers. Identity comes from the account created in question 1. */
+  async function submitAnswers() {
+    if (!submissionId.current) submissionId.current = crypto.randomUUID();
+    const parsed = answersSchema.safeParse({ ...answers, pathway, submissionId: submissionId.current });
+    if (!parsed.success) {
+      const issue = parsed.error.issues[0];
+      setError(issue?.message || 'Please check your answers.');
+      if (String(issue?.path[0]) === 'experience') setStep(1);
+      return;
+    }
+    setBusy(true); setError('');
+    try {
+      await post('/api/applications', parsed.data);
+      setDone(signedIn);
+    } catch (e) { setError(e instanceof Error ? e.message : 'We could not send your application just now. Your answers are still here, please try again.'); }
+    finally { setBusy(false); }
+  }
+
+  function submit(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    if (step === 0) { submitAccount(); return; }
+    if (step === 1) { if (!answers.experience) { setError('Choose where you are starting from.'); return; } setError(''); setStep(2); return; }
+    submitAnswers();
   }
 
   function onKey(e: React.KeyboardEvent<HTMLFormElement>) {
     const target = e.target as HTMLElement;
-    if (e.key === 'Enter' && target.tagName === 'INPUT' && step < 2) { e.preventDefault(); next(); }
+    if (e.key === 'Enter' && target.tagName === 'INPUT' && step < 2) { e.preventDefault(); e.currentTarget.requestSubmit(); }
     if (e.key === 'Enter' && (e.ctrlKey || e.metaKey) && target.tagName === 'TEXTAREA') { e.preventDefault(); e.currentTarget.requestSubmit(); }
   }
 
+  /* ---- already applied: nothing more to fill in ---- */
+  if (applicant?.applied && !done) {
+    const when = new Date(applicant.applied.at).toLocaleDateString(undefined, { day: 'numeric', month: 'long', year: 'numeric' });
+    return (
+      <div className="apply apply-done" role="status">
+        <UserCheck size={44} className="text-primary" />
+        <h3>You have applied, {applicant.name.split(/\s+/)[0]}. <em>We are on it.</em></h3>
+        <p>Your {pathwayLabel(applicant.applied.pathway).toLowerCase()} application from {when} is with the team. We reply to <strong>{applicant.email}</strong>.</p>
+        <div className="application-actions">
+          <Button asChild className="primary-button"><a href="/learn">{applicant.status === 'approved' ? 'Open my courses' : 'Check my account'} <ArrowRight size={17} /></a></Button>
+        </div>
+      </div>
+    );
+  }
+
   if (done) {
-    const firstName = data.fullName.trim().split(/\s+/)[0] || 'there';
+    const firstName = done.name.trim().split(/\s+/)[0] || 'there';
     return (
       <div className="apply apply-done" role="status">
         <CheckCircle2 size={44} className="text-primary" />
         <h3>Thanks, {firstName}. <em>Your application is in.</em></h3>
-        <p>We read every application personally and reply to <strong>{data.email}</strong> within a few days.</p>
-        <p>While you wait, you can create your member account. Once we approve it, your courses appear there.</p>
+        <p>We read every application personally and reply to <strong>{done.email}</strong> within a few days.</p>
+        <p>Your member account is ready and waiting for approval. Once we approve it, your courses appear there.</p>
         <div className="application-actions">
-          <Button asChild className="primary-button"><a href={`/login?mode=signup&email=${encodeURIComponent(data.email)}&name=${encodeURIComponent(data.fullName)}`}>Create my account <ArrowRight size={17} /></a></Button>
+          <Button asChild className="primary-button"><a href="/learn">Go to my account <ArrowRight size={17} /></a></Button>
           <a className="text-link" href="#main">Back to top</a>
         </div>
       </div>
@@ -95,7 +126,7 @@ export default function ApplicationForm({ pathway, onPathwayChange }: { pathway:
   }
 
   const q = questions[step];
-  const storyLength = data.story.trim().length;
+  const storyLength = answers.story.trim().length;
 
   return (
     <form onSubmit={submit} onKeyDown={onKey} className="apply" noValidate>
@@ -108,16 +139,19 @@ export default function ApplicationForm({ pathway, onPathwayChange }: { pathway:
 
         {step === 0 && (
           <div className="apply-grid">
-            <label>Full name<Input value={data.fullName} onChange={(e) => set('fullName', e.target.value)} autoComplete="name" maxLength={120} placeholder="Your name" /></label>
-            <label>Email<Input type="email" value={data.email} onChange={(e) => set('email', e.target.value)} autoComplete="email" maxLength={200} placeholder="you@example.com" /></label>
-            <label>Phone or WhatsApp<Input type="tel" value={data.phone} onChange={(e) => set('phone', e.target.value)} autoComplete="tel" maxLength={25} placeholder="+92 300 1234567" /></label>
-            <label>Country<Input value={data.country} onChange={(e) => set('country', e.target.value)} autoComplete="country-name" maxLength={100} placeholder="Where you live" /></label>
-            <label className="hp" aria-hidden="true">Website<input tabIndex={-1} autoComplete="off" value={data.website} onChange={(e) => set('website', e.target.value)} /></label>
+            <label>Full name<Input value={account.fullName} onChange={(e) => setA('fullName', e.target.value)} autoComplete="name" maxLength={120} placeholder="Your name" /></label>
+            <label>Email<Input type="email" value={account.email} onChange={(e) => setA('email', e.target.value)} autoComplete="email" maxLength={254} placeholder="you@example.com" /></label>
+            <label>Phone or WhatsApp<Input type="tel" value={account.phone} onChange={(e) => setA('phone', e.target.value)} autoComplete="tel" maxLength={25} placeholder="+92 300 1234567" /></label>
+            <label>Country<Input value={account.country} onChange={(e) => setA('country', e.target.value)} autoComplete="country-name" maxLength={100} placeholder="Where you live" /></label>
+            <label className="apply-wide">Choose a password<Input type="password" value={account.password} onChange={(e) => setA('password', e.target.value)} autoComplete="new-password" maxLength={256} placeholder="At least 8 characters, for your member area" /></label>
+            <label className="hp" aria-hidden="true">Website<input tabIndex={-1} autoComplete="off" value={account.website} onChange={(e) => setA('website', e.target.value)} /></label>
+            <p className="apply-note apply-wide">Already have an account? Use the same email and password and we sign you in.</p>
           </div>
         )}
 
         {step === 1 && (
           <>
+            {signedIn && <p className="apply-note"><UserCheck size={14} /> Applying as {signedIn.name} · {signedIn.email}</p>}
             <div className="apply-options" role="radiogroup" aria-label="Choose a path">
               {pathways.map((p) => (
                 <button type="button" key={p.value} role="radio" aria-checked={pathway === p.value} className={pathway === p.value ? 'apply-option is-selected' : 'apply-option'} onClick={() => onPathwayChange(p.value)}>
@@ -130,7 +164,7 @@ export default function ApplicationForm({ pathway, onPathwayChange }: { pathway:
             </div>
             <p className="apply-sublabel" id="experience-label">Where are you starting from?</p>
             <div className="apply-chips" role="radiogroup" aria-labelledby="experience-label">
-              {levels.map((l) => <button type="button" key={l} role="radio" aria-checked={data.experience === l} className={data.experience === l ? 'is-selected' : ''} onClick={() => set('experience', l)}>{l}</button>)}
+              {levels.map((l) => <button type="button" key={l} role="radio" aria-checked={answers.experience === l} className={answers.experience === l ? 'is-selected' : ''} onClick={() => setQ('experience', l)}>{l}</button>)}
             </div>
           </>
         )}
@@ -138,7 +172,7 @@ export default function ApplicationForm({ pathway, onPathwayChange }: { pathway:
         {step === 2 && (
           <label className="apply-story">
             <span className="sr-only">Your answer</span>
-            <Textarea value={data.story} onChange={(e) => set('story', e.target.value)} rows={7} maxLength={STORY_MAX}
+            <Textarea value={answers.story} onChange={(e) => setQ('story', e.target.value)} rows={7} maxLength={STORY_MAX}
               placeholder={pathway === 'scholarship'
                 ? 'What do you want to learn, what would you like to build in the next few months, and why would a scholarship make the difference for you?'
                 : 'What do you want to learn, and what would you like to have built in the next few months?'} />
@@ -152,9 +186,9 @@ export default function ApplicationForm({ pathway, onPathwayChange }: { pathway:
       {error && <p role="alert" className="form-status">{error}</p>}
 
       <div className="application-actions">
-        {step > 0 && <Button type="button" variant="ghost" disabled={busy} onClick={() => { setError(''); setStep(step - 1); }}><ArrowLeft size={16} /> Back</Button>}
+        {step > (signedIn ? 1 : 0) && <Button type="button" variant="ghost" disabled={busy} onClick={() => { setError(''); setStep(step - 1); }}><ArrowLeft size={16} /> Back</Button>}
         <Button type="submit" className="primary-button" disabled={busy}>
-          {busy ? 'Sending…' : step === 2 ? 'Send my application' : 'Continue'}{!busy && <ArrowRight size={17} />}
+          {busy ? (step === 0 ? 'Creating your account…' : 'Sending…') : step === 0 ? 'Create account and continue' : step === 2 ? 'Send my application' : 'Continue'}{!busy && <ArrowRight size={17} />}
         </Button>
         <span className="apply-private"><Lock size={13} /> Private. Read only by the Agentix team.</span>
       </div>

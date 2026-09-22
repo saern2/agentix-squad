@@ -4,7 +4,7 @@ Agentix Squad's website for **Hostinger Node.js Web App + MySQL**.
 
 | What | Where |
 |---|---|
-| Homepage with a three-question application | `/` |
+| Homepage with a three-question application (question 1 creates the member account) | `/` |
 | Application → your MySQL copy **and** n8n → Google Sheet + email | `/api/applications`, `n8n/agentix-applications-workflow.json` |
 | Member area: sign up, sign in, courses | `/login`, `/learn` |
 | Admin: applications, member approvals, courses, access | `/admin` (sign in at `/admin/login`) |
@@ -66,13 +66,16 @@ MySQL and visible in `/admin`.
 
 ## Member area and courses
 
-- Applicants create an account at `/login` (the success screen links there). New accounts
-  are **Awaiting approval** until you approve them in `/admin → Members`.
-- `/admin → Courses`: add a course with a title, short description, thumbnail (upload ≤ 800 KB
-  or paste an image URL) and its Google Drive link. Share the Drive folder as
-  "Anyone with the link can view".
-- On a course, **Access** → paste emails → **Grant**. Those members see it unlocked at `/learn`
-  and open the Drive link with one click. Members without access see the card locked.
+- Question 1 of the application creates the member account (name, email, phone, country,
+  password); questions 2 and 3 are the answers. Everyone who applies therefore appears in
+  `/admin → Members` with their application inline. Accounts created at `/login` without
+  applying show as "Signed up only". Approve to open the course area.
+- `/admin → Courses`: add a course with a title, short description, thumbnail (any image; it
+  is resized in the browser before upload, or paste an image URL) and its Google Drive link.
+  Share the Drive folder as "Anyone with the link can view".
+- On a course, **Access**: **Grant to all approved members** (optionally "…except some"),
+  or grant specific emails, or **Remove everyone**. Members with access see the course
+  unlocked at `/learn` and open the Drive link with one click; others see it locked.
 - Forgot password: `/admin → Members → key icon` generates a temporary password you pass on;
   members change it under **Change password** at `/learn`.
 

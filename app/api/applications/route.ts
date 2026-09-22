@@ -1,7 +1,8 @@
 import { database, sameOrigin } from '@/lib/data';
-import { applicationSchema, toWebhookPayload } from '@/lib/application';
+import { answersSchema, toWebhookPayload } from '@/lib/application';
 import { readJson } from '@/lib/request';
 import { ensureSchemaOnce } from '@/lib/database';
+import { currentMember } from '@/lib/members';
 
 export const runtime = 'nodejs';
 
@@ -24,26 +25,34 @@ function siteHost(request: Request) {
   try { return new URL(process.env.APP_URL || request.url).host; } catch { return new URL(request.url).host; }
 }
 
+/**
+ * Questions 2 and 3 of the application. The applicant must be signed in
+ * (question 1 created their account), so name, email, phone and country
+ * come from their member record, never from the request body.
+ */
 export async function POST(request: Request) {
   if (!sameOrigin(request)) return Response.json({ error: 'Request not allowed.' }, { status: 403 });
+  const member = await currentMember();
+  if (!member) return Response.json({ error: 'Please create your account or sign in first.' }, { status: 401 });
   const body = await readJson(request, 12000);
   if (body.response) return body.response;
-  const parsed = applicationSchema.safeParse(body.data);
+  const parsed = answersSchema.safeParse(body.data);
   if (!parsed.success) return Response.json({ error: parsed.error.issues[0]?.message || 'Please check your answers.' }, { status: 400 });
   const d = parsed.data;
   if (d.website) return Response.json({ reference: d.submissionId }, { status: 201 }); // honeypot: pretend success
 
+  const record = { ...d, fullName: member.full_name, email: member.email, phone: member.phone, country: member.country };
   const now = Date.now();
-  const [first, ...rest] = d.fullName.split(/\s+/);
-  const payload = toWebhookPayload(d, siteHost(request));
+  const [first, ...rest] = member.full_name.split(/\s+/);
+  const payload = toWebhookPayload(record, siteHost(request));
 
   // 1. Keep our own copy (idempotent on submissionId, so a retry never duplicates).
   let stored = false;
   try {
     await ensureSchemaOnce();
     await database().prepare(
-      'INSERT INTO applications (id,name,email,role,experience,story,motivation,goals,example,contribution,commitment,consent_at,status,notes,created_at,first_name,last_name,phone,country,pathway,scholarship_reason) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?) ON DUPLICATE KEY UPDATE id=id',
-    ).bind(d.submissionId, d.fullName, d.email, '', d.experience, d.story, '', '', '', '', '', now, 'new', '', now, first, rest.join(' '), d.phone, d.country, d.pathway, '').run();
+      'INSERT INTO applications (id,member_id,name,email,role,experience,story,motivation,goals,example,contribution,commitment,consent_at,status,notes,created_at,first_name,last_name,phone,country,pathway,scholarship_reason) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?) ON DUPLICATE KEY UPDATE id=id',
+    ).bind(d.submissionId, member.id, member.full_name, member.email, '', d.experience, d.story, '', '', '', '', '', now, 'new', '', now, first, rest.join(' '), member.phone, member.country, d.pathway, '').run();
     stored = true;
   } catch (error) { console.error('Application database save failed', error); }
 

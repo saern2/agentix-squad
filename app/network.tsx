@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button';
 import ApplicationForm from './application-form';
 import HeroMedia from './hero-media';
 import type { Pathway } from '@/lib/application';
+import type { Applicant } from './application-form';
 import { Accordion, AccordionItem, AccordionTrigger, AccordionContent } from '@/components/ui/accordion';
 
 const services = [
@@ -29,7 +30,7 @@ const faqs = [
   ['How do I access the courses?', 'After approval you sign in to the member area. Each course you have been given access to opens with one click.'],
 ];
 
-export default function Network({ settings }: { settings: { headline: string; description: string } }) {
+export default function Network({ settings, applicant }: { settings: { headline: string; description: string }; applicant: Applicant | null }) {
   const [menu, setMenu] = useState(false);
   const [pathway, setPathway] = useState<Pathway>('scholarship');
   const choose = (value: Pathway) => {
@@ -45,7 +46,7 @@ export default function Network({ settings }: { settings: { headline: string; de
         <span>agentix<span className="brand-sub">SQUAD</span></span>
       </a>
       <nav className={menu ? 'nav is-open' : 'nav'} aria-label="Main navigation">
-        {[['Our vision', '#network'], ['Learning', '#learning'], ['Plans', '#plans'], ['FAQs', '#faq'], ['Sign in', '/login']].map(([name, href]) => <a key={href} href={href} onClick={() => setMenu(false)}>{name}</a>)}
+        {[['Our vision', '#network'], ['Learning', '#learning'], ['Plans', '#plans'], ['FAQs', '#faq'], [applicant ? 'My courses' : 'Sign in', applicant ? '/learn' : '/login']].map(([name, href]) => <a key={href} href={href} onClick={() => setMenu(false)}>{name}</a>)}
       </nav>
       <a className="nav-cta" href="#apply">Apply <ArrowUpRight size={16} /></a>
       <Button variant="ghost" className="menu" aria-label={menu ? 'Close menu' : 'Open menu'} aria-expanded={menu} onClick={() => setMenu(!menu)}>{menu ? <X /> : <Menu />}</Button>
@@ -139,9 +140,9 @@ export default function Network({ settings }: { settings: { headline: string; de
         <div>
           <div className="eyebrow">YOUR STARTING POINT</div>
           <h2>Three questions.<br /><em>Two minutes.</em></h2>
-          <p>That is all it takes to apply. Tell us who you are, how you want to join, and what you want to build.</p>
+          <p>That is all it takes to apply. Create your account, tell us how you want to join, and what you want to build.</p>
         </div>
-        <ApplicationForm pathway={pathway} onPathwayChange={setPathway} />
+        <ApplicationForm pathway={pathway} onPathwayChange={setPathway} applicant={applicant} />
       </section>
     </main>
 
