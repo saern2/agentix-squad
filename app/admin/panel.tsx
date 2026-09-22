@@ -1,6 +1,6 @@
 'use client';
 import { useCallback, useEffect, useState } from 'react';
-import { ArrowUpRight, ImagePlus, KeyRound, Lock, Plus, Trash2, UserCheck, UserX, Users, X } from 'lucide-react';
+import { ArrowUpRight, DoorClosed, DoorOpen, ImagePlus, KeyRound, Lock, Plus, Trash2, UserCheck, UserX, Users, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
@@ -352,10 +352,35 @@ function Homepage() {
   );
 }
 
+/* ------------------------------------------------------------------ member area switch */
+function LmsSwitch({ initialOpen }: { initialOpen: boolean }) {
+  const [open, setOpen] = useState(initialOpen);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  async function toggle() {
+    const next = !open;
+    if (!window.confirm(next ? 'Open the member area? Approved members will be able to see and open their courses.' : 'Close the member area? Every member goes back to the waitlist screen until you open it again.')) return;
+    setBusy(true); setError('');
+    try { await api('/api/admin', { method: 'PATCH', body: JSON.stringify({ action: 'lms', open: next }) }); setOpen(next); }
+    catch (e) { setError(msg(e, 'Could not change the member area.')); } finally { setBusy(false); }
+  }
+  return (
+    <div className={open ? 'lms-switch is-open' : 'lms-switch'}>
+      <div>
+        <strong>{open ? <><DoorOpen size={16} /> Member area is open</> : <><DoorClosed size={16} /> Member area is closed · everyone is on the waitlist</>}</strong>
+        <span className="muted">{open ? 'Approved members can sign in and open the courses you have granted.' : 'Members can sign up and apply, but see a waitlist screen instead of courses. Approve people and add courses now; open when ready.'}</span>
+        {error && <Notice kind="error">{error}</Notice>}
+      </div>
+      <Button size="sm" className={open ? '' : 'primary-button'} variant={open ? 'outline' : 'default'} disabled={busy} onClick={toggle}>{busy ? 'Saving…' : open ? 'Close member area' : 'Open member area'}</Button>
+    </div>
+  );
+}
+
 /* ------------------------------------------------------------------ panel */
-export default function Admin({ sheetUrl, webhookConfigured }: { sheetUrl: string; webhookConfigured: boolean }) {
+export default function Admin({ sheetUrl, webhookConfigured, initialLmsOpen }: { sheetUrl: string; webhookConfigured: boolean; initialLmsOpen: boolean }) {
   return <>
     <div className="page-head"><div><div className="eyebrow">AGENTIX SQUAD / ADMIN</div><h1>Members, applications, <em>courses.</em></h1></div></div>
+    <LmsSwitch initialOpen={initialLmsOpen} />
     <Tabs defaultValue="members">
       <TabsList><TabsTrigger value="members">Members</TabsTrigger><TabsTrigger value="applications">Applications</TabsTrigger><TabsTrigger value="courses">Courses</TabsTrigger><TabsTrigger value="homepage">Homepage</TabsTrigger></TabsList>
       <TabsContent value="members"><Members /></TabsContent>

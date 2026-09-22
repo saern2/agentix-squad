@@ -341,4 +341,8 @@ form.nav-cta,header form{margin:0}
 .access-except{display:block;margin:0 0 12px;font-size:.85rem}
 .access-except textarea{margin-top:8px;background:#ffffff05!important;border-color:#ffffff1f!important;border-radius:8px!important}
 .thumb-picker .small-print{margin:0;font-size:.75rem}
-
+/* ============================================================ member area switch */
+.lms-switch{display:flex;justify-content:space-between;align-items:center;gap:20px;flex-wrap:wrap;border:1px solid #ffb95560;background:#ffb95510;border-radius:12px;padding:16px 18px;margin-bottom:22px}
+.lms-switch.is-open{border-color:#7fe0a960;background:#7fe0a910}
+.lms-switch strong{display:flex;align-items:center;gap:8px;font-weight:500;margin-bottom:4px}
+.lms-switch .muted{display:block;max-width:640px}

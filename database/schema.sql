@@ -55,6 +55,11 @@ CREATE TABLE IF NOT EXISTS course_access (
  INDEX idx_course_access_email (email),
  CONSTRAINT fk_course_access_course FOREIGN KEY (course_id) REFERENCES courses(id) ON DELETE CASCADE
 ) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+CREATE TABLE IF NOT EXISTS app_settings (
+ k VARCHAR(64) PRIMARY KEY,
+ v TEXT NOT NULL,
+ updated_at BIGINT NOT NULL
+) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 CREATE TABLE IF NOT EXISTS media (
  id CHAR(36) PRIMARY KEY,
  mime VARCHAR(80) NOT NULL,

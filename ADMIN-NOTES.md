@@ -9,6 +9,12 @@ scholarship applications can be marked "Scholarship selected"; that unlocks a se
 draft you send from your own email account, then mark as sent. Older applications (from the
 previous seven-field form) show their original answers.
 
+## Member area switch (waitlist)
+The banner at the top of the admin panel shows whether the member area is open. It starts
+**closed**: everyone who signs up or applies sees a waitlist screen, even after you approve
+them, and no course can be opened. Approve people and add courses at your own pace, then
+click **Open member area** when ready. You can close it again at any time.
+
 ## Members
 This is the main tab. Every applicant creates an account in question 1, so each person is
 listed here with their application (pathway, starting level, answer) and a review form.

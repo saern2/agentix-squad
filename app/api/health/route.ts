@@ -2,6 +2,7 @@ import type { RowDataPacket } from 'mysql2/promise';
 import { ensureSchemaOnce, pool } from '@/lib/database';
 import { adminConfigurationNote, authConfigured } from '@/lib/admin-session';
 import { memberAuthConfigured } from '@/lib/member-session';
+import { isLmsOpen } from '@/lib/site-settings';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -40,6 +41,7 @@ export async function GET() {
     adminConfigured: authConfigured(),
     adminNote: adminConfigurationNote(),
     memberAuthConfigured: memberAuthConfigured(),
+    memberAreaOpen: await isLmsOpen(),
     webhookConfigured: !!process.env.N8N_WEBHOOK_URL,
     appUrl: process.env.APP_URL || null,
   }, { status: ok ? 200 : 503, headers: { 'Cache-Control': 'no-store' } });

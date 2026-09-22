@@ -1,4 +1,5 @@
 import { courseById, currentMember, hasAccess, isApproved } from '@/lib/members';
+import { isLmsOpen } from '@/lib/site-settings';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -10,6 +11,7 @@ export async function GET(request: Request) {
   if (!/^[0-9a-f-]{36}$/i.test(id)) return back('missing');
   const member = await currentMember();
   if (!member) return new Response(null, { status: 303, headers: { Location: '/login', 'Cache-Control': 'no-store' } });
+  if (!await isLmsOpen()) return back('closed');
   if (!isApproved(member)) return back('pending');
   try {
     const course = await courseById(id);

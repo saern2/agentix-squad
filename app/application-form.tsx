@@ -7,7 +7,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { accountSchema, answersSchema, levels, pathways, pathwayLabel, STORY_MIN, STORY_MAX, type Pathway } from '@/lib/application';
 
 /** What the server knows about the visitor: signed in or not, and whether they already applied. */
-export type Applicant = { name: string; email: string; status: 'pending' | 'approved' | 'blocked'; applied: { pathway: string; at: number } | null };
+export type Applicant = { name: string; email: string; status: 'pending' | 'approved' | 'blocked'; lmsOpen: boolean; applied: { pathway: string; at: number } | null };
 
 type Account = { fullName: string; email: string; phone: string; country: string; password: string; website: string };
 type Answers = { experience: string; story: string };
@@ -100,10 +100,10 @@ export default function ApplicationForm({ pathway, onPathwayChange, applicant }:
     return (
       <div className="apply apply-done" role="status">
         <UserCheck size={44} className="text-primary" />
-        <h3>You have applied, {applicant.name.split(/\s+/)[0]}. <em>We are on it.</em></h3>
-        <p>Your {pathwayLabel(applicant.applied.pathway).toLowerCase()} application from {when} is with the team. We reply to <strong>{applicant.email}</strong>.</p>
+        <h3>You are on the waitlist, {applicant.name.split(/\s+/)[0]}. <em>We are on it.</em></h3>
+        <p>Your {pathwayLabel(applicant.applied.pathway).toLowerCase()} application from {when} is with the team. We reply to <strong>{applicant.email}</strong>{applicant.lmsOpen ? '' : ' and email everyone when the member area opens'}.</p>
         <div className="application-actions">
-          <Button asChild className="primary-button"><a href="/learn">{applicant.status === 'approved' ? 'Open my courses' : 'Check my account'} <ArrowRight size={17} /></a></Button>
+          <Button asChild className="primary-button"><a href="/learn">{applicant.lmsOpen && applicant.status === 'approved' ? 'Open my courses' : 'Check my account'} <ArrowRight size={17} /></a></Button>
         </div>
       </div>
     );
@@ -114,9 +114,9 @@ export default function ApplicationForm({ pathway, onPathwayChange, applicant }:
     return (
       <div className="apply apply-done" role="status">
         <CheckCircle2 size={44} className="text-primary" />
-        <h3>Thanks, {firstName}. <em>Your application is in.</em></h3>
+        <h3>Thanks, {firstName}. <em>You are on the waitlist.</em></h3>
         <p>We read every application personally and reply to <strong>{done.email}</strong> within a few days.</p>
-        <p>Your member account is ready and waiting for approval. Once we approve it, your courses appear there.</p>
+        <p>Your member account is ready. When the member area opens and your place is confirmed, your courses appear there.</p>
         <div className="application-actions">
           <Button asChild className="primary-button"><a href="/learn">Go to my account <ArrowRight size={17} /></a></Button>
           <a className="text-link" href="#main">Back to top</a>
