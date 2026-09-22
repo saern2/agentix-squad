@@ -1,6 +1,6 @@
 import type { RowDataPacket } from 'mysql2/promise';
 import { ensureSchemaOnce, pool } from '@/lib/database';
-import { authConfigured } from '@/lib/admin-session';
+import { adminConfigurationNote, authConfigured } from '@/lib/admin-session';
 import { memberAuthConfigured } from '@/lib/member-session';
 
 export const runtime = 'nodejs';
@@ -38,6 +38,7 @@ export async function GET() {
     schemaCheck: schema.ok ? 'ok' : schema.error,
     hint,
     adminConfigured: authConfigured(),
+    adminNote: adminConfigurationNote(),
     memberAuthConfigured: memberAuthConfigured(),
     webhookConfigured: !!process.env.N8N_WEBHOOK_URL,
     appUrl: process.env.APP_URL || null,

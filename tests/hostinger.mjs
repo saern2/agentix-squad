@@ -15,6 +15,11 @@ assert(authConfigured());
 assert(await verifyPassword('OWNER@example.test',password));
 assert.equal(await verifyPassword('intruder@example.test',password),false);
 assert.equal(await verifyPassword('owner@example.test','wrong'),false);
+// plain ADMIN_PASSWORD fallback when no valid hash is set
+process.env.ADMIN_PASSWORD_HASH='not-a-hash';process.env.ADMIN_PASSWORD='plain fallback password';
+assert(await verifyPassword('owner@example.test','plain fallback password'));
+assert.equal(await verifyPassword('owner@example.test','wrong'),false);
+process.env.ADMIN_PASSWORD_HASH='scrypt:'+salt+':'+scryptSync(password,salt,64).toString('hex');delete process.env.ADMIN_PASSWORD;
 const now=Date.now(),session=createSession(now);
 assert(validSession(session,now+1000));
 assert.equal(validSession(session,now+SESSION_SECONDS*1000),false);
