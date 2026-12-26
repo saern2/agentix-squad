@@ -1,67 +1,42 @@
 'use client';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { ArrowRight } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { post } from '@/lib/post';
 import { Notice } from '../member-shell';
 
-type Mode = 'signin' | 'signup';
-
 export default function LoginForm({ configured }: { configured: boolean }) {
-  const [mode, setMode] = useState<Mode>('signin');
-  const [name, setName] = useState('');
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState('');
-
-  useEffect(() => {
-    const q = new URLSearchParams(window.location.search);
-    if (q.get('mode') === 'signup') setMode('signup');
-    if (q.get('email')) setEmail(q.get('email') || '');
-    if (q.get('name')) setName(q.get('name') || '');
-  }, []);
+  const [forgot, setForgot] = useState(false), [sent, setSent] = useState(false);
+  const [email, setEmail] = useState(''), [password, setPassword] = useState('');
+  const [busy, setBusy] = useState(false), [error, setError] = useState('');
 
   async function submit(e: React.FormEvent) {
-    e.preventDefault();
-    setBusy(true); setError('');
-    try {
-      if (mode === 'signup' && name.trim().length < 2) throw new Error('Enter your name.');
-      if (mode === 'signup' && password.length < 8) throw new Error('Use at least 8 characters for your password.');
-      const response = await fetch(mode === 'signin' ? '/api/members/login' : '/api/members/signup', {
-        method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(mode === 'signin' ? { email, password } : { fullName: name.trim(), email, password }),
-      });
-      const json = (await response.json().catch(() => ({}))) as { error?: string };
-      if (!response.ok) throw new Error(json.error || 'Something went wrong. Please try again.');
-      window.location.assign('/learn');
-    } catch (err) { setError(err instanceof Error ? err.message : 'Something went wrong. Please try again.'); setBusy(false); }
+    e.preventDefault(); setBusy(true); setError('');
+    const r = forgot ? await post('/api/members/forgot', { email }) : await post('/api/members/login', { email, password });
+    if (r.ok && !forgot) { window.location.assign('/learn'); return; }
+    setBusy(false);
+    if (r.ok) setSent(true); else setError(r.error);
   }
+  const turn = () => { setForgot(!forgot); setSent(false); setError(''); };
 
   return (
     <div className="auth">
       <div className="auth-side">
-        <div className="eyebrow">MEMBER AREA</div>
-        <h1>{mode === 'signin' ? <>Welcome <em>back.</em></> : <>Create your <em>member account.</em></>}</h1>
-        <p>{mode === 'signin' ? 'Sign in to open your courses.' : 'Your account is reviewed by the Agentix team. Once approved, your courses appear here.'}</p>
+        <div className="eyebrow">Member area</div>
+        <h1>{forgot ? <>Get a new password.</> : <>Welcome back.</>}</h1>
+        <p>{forgot ? 'We email you a link to choose a new one. It works for one hour.' : 'Sign in to open your courses.'}</p>
       </div>
       <form className="auth-card" onSubmit={submit} noValidate>
         {!configured && <Notice kind="error">Member accounts are not configured on this server yet.</Notice>}
-        <div className="auth-tabs" role="tablist">
-          <button type="button" role="tab" aria-selected={mode === 'signin'} className={mode === 'signin' ? 'is-active' : ''} onClick={() => { setMode('signin'); setError(''); }}>Sign in</button>
-          <button type="button" role="tab" aria-selected={mode === 'signup'} className={mode === 'signup' ? 'is-active' : ''} onClick={() => { setMode('signup'); setError(''); }}>Create account</button>
-        </div>
-        {mode === 'signup' && <label>Full name<Input value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" maxLength={120} placeholder="Your name" /></label>}
-        <label>Email<Input type="email" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" maxLength={254} placeholder="you@example.com" /></label>
-        <label>Password<Input type="password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete={mode === 'signin' ? 'current-password' : 'new-password'} maxLength={256} placeholder={mode === 'signin' ? 'Your password' : 'At least 8 characters'} /></label>
+        <label>Email<Input type="email" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" maxLength={254} /></label>
+        {!forgot && <label>Password<Input type="password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="current-password" maxLength={256} /></label>}
         {error && <Notice kind="error">{error}</Notice>}
-        <Button type="submit" className="primary-button" disabled={busy || !configured}>
-          {busy ? 'One moment…' : mode === 'signin' ? 'Sign in' : 'Create account'} <ArrowRight size={17} />
-        </Button>
+        {sent && <Notice kind="success">If {email.trim()} has an account, a link is on its way. Look in spam if it is not there in a few minutes.</Notice>}
+        <Button type="submit" className="primary-button" disabled={busy || !configured}>{busy ? 'One moment…' : forgot ? 'Email me a link' : 'Sign in'} <ArrowRight size={17} /></Button>
         <div className="auth-links">
-          {mode === 'signin'
-            ? <span>Forgot your password? Message the Agentix team and we will reset it for you.</span>
-            : <span>New here? Start with the <a href="/#apply">two-minute application</a>.</span>}
+          <button type="button" className="text-link small" onClick={turn}>{forgot ? 'Back to sign in' : 'Forgot password?'}</button>
+          <span>Not a member yet? <a href="/apply">Apply for membership</a>. Your account opens once you are approved.</span>
         </div>
       </form>
     </div>

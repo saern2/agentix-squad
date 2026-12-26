@@ -1,0 +1,222 @@
+{
+  "name": "Agentix Squad · Emails to applicants and members (Gmail)",
+  "nodes": [
+    {
+      "id": "b2c3d4e5-0000-4000-8000-000000000001",
+      "name": "Read me",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -240,
+        -420
+      ],
+      "parameters": {
+        "width": 620,
+        "height": 340,
+        "content": "## Agentix Squad emails\n\nThe website posts `{ to, subject, text, html, replyTo }` here and this workflow sends it from your Gmail.\n\n**Setup**\n1. **Webhook** → Credential for Header Auth → create one. Name: `X-Agentix-Secret`. Value: the same long random text as `N8N_WEBHOOK_SECRET` on the website. Without it every request is refused, so nobody else can send email as you.\n2. **Send with Gmail** → choose your Gmail credential.\n3. **Activate**, copy the Webhook node's **Production URL** into `N8N_EMAIL_WEBHOOK_URL` on the website, and redeploy.\n4. In your *applications* workflow keep **Thank the applicant** switched off, or people get two emails.\n5. Workflow settings → **Error workflow**: choose one that alerts you, if you have it.\n\nGmail limits how many emails an account can send per day."
+      }
+    },
+    {
+      "id": "b2c3d4e5-0000-4000-8000-000000000002",
+      "name": "Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        20,
+        -60
+      ],
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "agentix-email",
+        "authentication": "headerAuth",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "webhookId": "agentix-email"
+    },
+    {
+      "id": "b2c3d4e5-0000-4000-8000-000000000004",
+      "name": "Complete?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        260,
+        -60
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "c1",
+              "leftValue": "={{ $json.body.to }}",
+              "rightValue": "^[^\\s@,;]+@[^\\s@,;]+\\.[^\\s@,;]+$",
+              "operator": {
+                "type": "string",
+                "operation": "regex"
+              }
+            },
+            {
+              "id": "c2",
+              "leftValue": "={{ $json.body.subject }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            },
+            {
+              "id": "c3",
+              "leftValue": "={{ $json.body.html }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "b2c3d4e5-0000-4000-8000-000000000005",
+      "name": "Send with Gmail",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        500,
+        -160
+      ],
+      "parameters": {
+        "sendTo": "={{ $json.body.to }}",
+        "subject": "={{ $json.body.subject }}",
+        "emailType": "html",
+        "message": "={{ $json.body.html }}",
+        "options": {
+          "appendAttribution": false,
+          "senderName": "Agentix Squad",
+          "replyTo": "={{ $json.body.replyTo }}"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 3000,
+      "onError": "continueErrorOutput"
+    },
+    {
+      "id": "b2c3d4e5-0000-4000-8000-000000000006",
+      "name": "Respond sent",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        760,
+        -240
+      ],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ { ok: true } }}",
+        "options": {
+          "responseCode": 200
+        }
+      }
+    },
+    {
+      "id": "b2c3d4e5-0000-4000-8000-000000000007",
+      "name": "Respond Gmail failed",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        760,
+        -60
+      ],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ { error: 'upstream_error', message: 'Gmail did not accept the email.' } }}",
+        "options": {
+          "responseCode": 502
+        }
+      }
+    },
+    {
+      "id": "b2c3d4e5-0000-4000-8000-000000000008",
+      "name": "Respond incomplete",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        500,
+        100
+      ],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ { error: 'validation_error', message: 'to, subject and html are required.' } }}",
+        "options": {
+          "responseCode": 400
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Complete?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Complete?": {
+      "main": [
+        [
+          {
+            "node": "Send with Gmail",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Respond incomplete",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send with Gmail": {
+      "main": [
+        [
+          {
+            "node": "Respond sent",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Respond Gmail failed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "saveDataSuccessExecution": "none"
+  },
+  "pinData": {},
+  "tags": []
+}

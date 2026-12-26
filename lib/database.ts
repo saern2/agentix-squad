@@ -64,7 +64,8 @@ export async function allowLoginAttempt(now = Date.now(), key = 'admin', max = 1
   const connection = await pool().getConnection();
   try {
     await connection.beginTransaction();
-    await connection.query('INSERT IGNORE INTO login_attempts (id,attempts,window_start) VALUES (?,0,?)', [key, now]);
+    // Takes the row lock at once. INSERT IGNORE would share it first and deadlock when requests arrive together.
+    await connection.query('INSERT INTO login_attempts (id,attempts,window_start) VALUES (?,0,?) ON DUPLICATE KEY UPDATE id=id', [key, now]);
     const [rows] = await connection.query<RowDataPacket[]>('SELECT attempts,window_start FROM login_attempts WHERE id=? FOR UPDATE', [key]);
     const expired = now - Number(rows[0].window_start) >= 15 * 60 * 1000;
     if (!expired && Number(rows[0].attempts) >= max) { await connection.rollback(); return false; }

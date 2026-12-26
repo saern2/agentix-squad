@@ -6,7 +6,7 @@ import { MEMBER_COOKIE, passwordVersion, readMemberSession } from './member-sess
 export type MemberStatus = 'pending' | 'approved' | 'blocked';
 export type Member = { id: string; email: string; full_name: string; phone: string; country: string; password_hash: string; status: MemberStatus; created_at: number; approved_at: number | null; last_login_at: number | null };
 export type PublicMember = Omit<Member, 'password_hash'>;
-export type ApplicationSummary = { id: string; pathway: string; experience: string; story: string | null; status: string; notes: string; created_at: number };
+export type ApplicationSummary = { id: string; pathway: string; experience: string; story: string | null; status: string; notes: string; created_at: number; decided_by_email: number };
 export type MemberWithApplication = PublicMember & { application: ApplicationSummary | null };
 export type Course = { id: string; title: string; description: string; thumbnail_url: string; drive_url: string; sort_order: number; is_published: number; created_at: number };
 export type CourseAccess = { id: string; course_id: string; email: string; created_at: number };
@@ -42,7 +42,7 @@ export async function setMemberPassword(id: string, passwordHash: string) {
 /** Every member, newest first, each with their latest application (if any). */
 export async function listMembers(): Promise<MemberWithApplication[]> {
   const { results: members } = await database().prepare('SELECT id,email,full_name,phone,country,status,created_at,approved_at,last_login_at FROM members ORDER BY FIELD(status,"pending","approved","blocked"), created_at DESC').all<PublicMember>();
-  const { results: apps } = await database().prepare('SELECT id,member_id,email,pathway,experience,story,status,notes,created_at FROM applications WHERE member_id IS NOT NULL OR email IN (SELECT email FROM members) ORDER BY created_at DESC').all<ApplicationSummary & { member_id: string | null; email: string }>();
+  const { results: apps } = await database().prepare('SELECT id,member_id,email,pathway,experience,story,status,notes,created_at,(details IS NOT NULL) AS decided_by_email FROM applications WHERE member_id IS NOT NULL OR email IN (SELECT email FROM members) ORDER BY created_at DESC').all<ApplicationSummary & { member_id: string | null; email: string }>();
   const byMember = new Map<string, ApplicationSummary>();
   const byEmail = new Map<string, ApplicationSummary>();
   for (const a of apps) {
@@ -53,7 +53,14 @@ export async function listMembers(): Promise<MemberWithApplication[]> {
   return members.map((m) => ({ ...m, application: byMember.get(m.id) ?? byEmail.get(m.email) ?? null }));
 }
 export async function applicationByMember(memberId: string) {
-  return database().prepare('SELECT id,pathway,experience,story,status,notes,created_at FROM applications WHERE member_id=? ORDER BY created_at DESC LIMIT 1').bind(memberId).first<ApplicationSummary>();
+  return database().prepare('SELECT id,pathway,experience,story,status,notes,created_at,(details IS NOT NULL) AS decided_by_email FROM applications WHERE member_id=? ORDER BY created_at DESC LIMIT 1').bind(memberId).first<ApplicationSummary>();
+}
+/** A scholarship was approved but its terms have not been accepted yet. */
+export async function unacceptedScholarship(memberId: string) {
+  return !!(await database().prepare("SELECT id FROM applications WHERE member_id=? AND accepted_as='scholarship' AND terms_accepted_at IS NULL").bind(memberId).first());
+}
+export async function acceptScholarshipTerms(memberId: string) {
+  await database().prepare("UPDATE applications SET terms_accepted_at=? WHERE member_id=? AND accepted_as='scholarship' AND terms_accepted_at IS NULL").bind(Date.now(), memberId).run();
 }
 export async function approvedMemberEmails() {
   const { results } = await database().prepare('SELECT email FROM members WHERE status="approved"').all<{ email: string }>();

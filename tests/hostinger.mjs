@@ -51,11 +51,12 @@ assert(data.sameOrigin(new Request('http://internal:3000/api',{headers:{origin:'
 assert.equal(data.sameOrigin(new Request('https://agentix.example/api',{headers:{origin:'https://evil.example'}})),false);
 process.env.APP_URL=saved;
 assert.equal(await data.isAdmin(),false);cookie={value:session};assert.equal(await data.isAdmin(),true);cookie={value:'forged'};assert.equal(await data.isAdmin(),false);
-let allowed=true,attempt=true,correct=false,cookieSet=false;
+let allowed=true,attempt=true,correct=false,cookieSet=false,mfaOn=false,codeOk=false;
 const login=load('app/api/auth/login/route.ts',{
  'next/headers':{cookies:async()=>({set:()=>{cookieSet=true}})},
  '@/lib/data':{sameOrigin:()=>allowed},
  '@/lib/database':{allowLoginAttempt:async()=>attempt,ensureSchemaOnce:async()=>({ok:true,at:0})},
+ '@/lib/audit':{audit:async()=>{}},'@/lib/mfa':{mfaStatus:async()=>({enabled:mfaOn}),checkMfa:async()=>codeOk},
  '@/lib/admin-session':{authConfigured:()=>true,createSession:()=>session,verifyPassword:async()=>correct,SESSION_COOKIE:'agentix_admin',SESSION_SECONDS}
 });
 const request=(body=JSON.stringify({email:'owner@example.test',password}))=>new Request('https://agentix.example/api/auth/login',{method:'POST',body});
@@ -65,4 +66,6 @@ assert.equal((await login.POST(request('x'.repeat(5000)))).status,413);
 assert.equal((await login.POST(request())).status,401);assert.equal(cookieSet,false);
 attempt=false;correct=true;assert.equal((await login.POST(request())).status,429);assert.equal(cookieSet,false);
 attempt=true;assert.equal((await login.POST(request())).status,200);assert(cookieSet);
+cookieSet=false;mfaOn=true;let second=await login.POST(request());assert.equal(second.status,401);assert.equal((await second.json()).mfa,true);assert.equal(cookieSet,false,'a password alone is not enough with two-step sign-in');
+codeOk=true;assert.equal((await login.POST(request(JSON.stringify({email:'owner@example.test',password,code:'123456'})))).status,200);assert(cookieSet);
 console.log('Passed: passwords, session expiry/tampering/rotation, admin protection, CSRF, login throttling and DB config.');
