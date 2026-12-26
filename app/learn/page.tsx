@@ -7,7 +7,6 @@ import { pathwayLabel } from '@/lib/application';
 import AccountPanel from './account-panel';
 
 export const dynamic = 'force-dynamic';
-export const metadata = { title: 'My courses | Agentix Squad', robots: { index: false, follow: false } };
 
 const notices: Record<string, string> = {
   locked: 'That course is not unlocked for your account yet. Ask the Agentix team for access.',
@@ -36,7 +35,7 @@ export default async function LearnPage({ searchParams }: { searchParams: Promis
           <p>The Agentix Squad member area opens soon. We are reviewing every application personally and will email <strong>{member.email}</strong> the moment your courses are ready.</p>
           {application
             ? <p className="muted"><Sparkles size={15} /> {pathwayLabel(application.pathway)} application received on {new Date(Number(application.created_at)).toLocaleDateString(undefined, { day: 'numeric', month: 'long', year: 'numeric' })}.</p>
-            : <p className="muted"><Clock size={15} /> You have not applied yet. <a href="/apply">Answer the three questions</a> so we know how you want to join.</p>}
+            : <p className="muted"><Clock size={15} /> You have not applied yet. <a href="/#apply">Answer the three questions</a> so we know how you want to join.</p>}
         </div>
         <AccountPanel email={member.email} />
       </MemberShell>

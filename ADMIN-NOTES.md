@@ -32,9 +32,7 @@ are resized in your browser before upload. A member sees
 a course unlocked only when their sign-in email has been granted access to it.
 
 ## Homepage
-Edits the first line of the hero headline and the sentence under it. The second line,
-"with people who already climbed.", is fixed, so write a first line that leads into it.
-Changes appear straight away.
+Edits the hero headline and the sentence under it.
 
 ## Housekeeping
 Sign out from the toolbar. Reset the admin password with `npm run admin:password`, update the

@@ -1,10 +1,9 @@
 import type { Metadata } from "next";
 import "./globals.css";
-import { siteUrl } from "@/lib/site";
 
 export const metadata: Metadata = {
-  metadataBase: new URL(siteUrl),
-  title: "Agentix Squad",
+  title: "Agentix Squad | Learn AI with people beside you",
+  description: "Learn AI through practical projects and a community you can ask for help. Join the annual plan or apply for a scholarship in two minutes.",
   icons: {
     icon: { url: "/images/agentix-network-icon.png", type: "image/png", sizes: "64x64" },
     shortcut: "/images/agentix-network-icon.png",

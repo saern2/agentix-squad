@@ -2,10 +2,9 @@ import { cookies } from 'next/headers';
 import { database } from './database';
 import { SESSION_COOKIE, validSession } from './admin-session';
 export { database };
-export const defaults={headline:'Trade time',description:'Expert guidance shortens the climb from beginner to builder. You give back in effort, builds and feedback, and help the next person up.'};
-/** Row 4 belongs to this homepage. Row 3 is the previous design's wording, kept so a rollback still reads correctly. */
+export const defaults={headline:'Get to know AI.',description:'Learn the basics, try useful tools, and build projects with people you can ask for help. Explore the $1,000/year plan or apply for scholarship support.'};
 export async function getSettings(){
-  try { const row=await database().prepare('SELECT headline,description FROM settings WHERE id=4').first<typeof defaults>(); return row || defaults; }
+  try { const row=await database().prepare('SELECT headline,description FROM settings WHERE id=3').first<typeof defaults>(); return row || defaults; }
   catch { console.error('Homepage settings unavailable; using defaults.'); return defaults; }
 }
 export async function isAdmin(){return validSession((await cookies()).get(SESSION_COOKIE)?.value);}
