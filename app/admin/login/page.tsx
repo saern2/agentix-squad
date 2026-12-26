@@ -5,7 +5,6 @@ import { MemberShell, Notice } from '../../member-shell';
 import LoginForm from './login-form';
 
 export const dynamic = 'force-dynamic';
-export const metadata = { title: 'Admin sign in | Agentix Squad', robots: { index: false, follow: false } };
 
 export default async function Login() {
   if (await isAdmin()) redirect('/admin');

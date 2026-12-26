@@ -61,7 +61,7 @@ export default function LoginForm({ configured }: { configured: boolean }) {
         <div className="auth-links">
           {mode === 'signin'
             ? <span>Forgot your password? Message the Agentix team and we will reset it for you.</span>
-            : <span>New here? Start with the <a href="/apply">two-minute application</a>.</span>}
+            : <span>New here? Start with the <a href="/#apply">two-minute application</a>.</span>}
         </div>
       </form>
     </div>

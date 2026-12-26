@@ -1,9 +1,8 @@
 import { z } from 'zod';
-import { price } from './offer';
 
 /** Three questions, one screen each. Everything admissions needs, nothing more. */
 export const pathways = [
-  { value: 'paid', title: 'Annual plan', price, text: 'Structured roadmap, live training, project reviews and the community.' },
+  { value: 'paid', title: 'Annual plan', price: '$1,000 / year', text: 'Structured roadmap, live training, project reviews and the community.' },
   { value: 'scholarship', title: 'Scholarship', price: 'Apply for support', text: 'Same program. Tell us why support would make the difference.' },
 ] as const;
 export type Pathway = (typeof pathways)[number]['value'];
@@ -58,7 +57,7 @@ export function toWebhookPayload(a: ApplicationRecord, source: string) {
     email: a.email,
     phone: a.phone,
     country: a.country,
-    pathway: a.pathway === 'paid' ? 'Annual plan ($1,000/year)' /* fixed text: existing Google Sheet rows use it */ : 'Scholarship',
+    pathway: a.pathway === 'paid' ? 'Annual plan ($1,000/year)' : 'Scholarship',
     experience: a.experience,
     story: a.story,
     source,

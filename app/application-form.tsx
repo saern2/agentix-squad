@@ -100,7 +100,7 @@ export default function ApplicationForm({ pathway, onPathwayChange, applicant }:
     return (
       <div className="apply apply-done" role="status">
         <UserCheck size={44} className="text-primary" />
-        <h2>You are on the waitlist, {applicant.name.split(/\s+/)[0]}. <em>We are on it.</em></h2>
+        <h3>You are on the waitlist, {applicant.name.split(/\s+/)[0]}. <em>We are on it.</em></h3>
         <p>Your {pathwayLabel(applicant.applied.pathway).toLowerCase()} application from {when} is with the team. We reply to <strong>{applicant.email}</strong>{applicant.lmsOpen ? '' : ' and email everyone when the member area opens'}.</p>
         <div className="application-actions">
           <Button asChild className="primary-button"><a href="/learn">{applicant.lmsOpen && applicant.status === 'approved' ? 'Open my courses' : 'Check my account'} <ArrowRight size={17} /></a></Button>
@@ -114,7 +114,7 @@ export default function ApplicationForm({ pathway, onPathwayChange, applicant }:
     return (
       <div className="apply apply-done" role="status">
         <CheckCircle2 size={44} className="text-primary" />
-        <h2>Thanks, {firstName}. <em>You are on the waitlist.</em></h2>
+        <h3>Thanks, {firstName}. <em>You are on the waitlist.</em></h3>
         <p>We read every application personally and reply to <strong>{done.email}</strong> within a few days.</p>
         <p>Your member account is ready. When the member area opens and your place is confirmed, your courses appear there.</p>
         <div className="application-actions">
@@ -134,7 +134,7 @@ export default function ApplicationForm({ pathway, onPathwayChange, applicant }:
       <div className="apply-meta"><span>{q.kicker} of 3</span><span><Sparkles size={13} /> About two minutes</span></div>
 
       <div className="apply-step" key={step}>
-        <h2 ref={heading} tabIndex={-1} className="apply-question">{q.title}</h2>
+        <h3 ref={heading} tabIndex={-1} className="apply-question">{q.title}</h3>
         <p className="apply-lead">{q.lead}</p>
 
         {step === 0 && (

@@ -11,7 +11,7 @@ function load(file, modules = {}) {
 }
 
 // --- schemas ----------------------------------------------------------------
-const app = load('lib/application.ts', { './offer': load('lib/offer.ts') });
+const app = load('lib/application.ts');
 const account = { fullName: 'Test Learner', email: 'TEST@example.com', phone: '+92 300 1234567', country: 'Pakistan', password: 'a-strong-password' };
 assert.equal(app.accountSchema.parse(account).email, 'test@example.com');
 for (const patch of [{ fullName: 'A' }, { email: 'wrong' }, { phone: '123' }, { country: '' }, { password: 'short' }]) {
