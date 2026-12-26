@@ -5,6 +5,7 @@ import Admin from './panel';
 import { isLmsOpen } from '@/lib/site-settings';
 
 export const dynamic = 'force-dynamic';
+export const metadata = { title: 'Admin | Agentix Squad', robots: { index: false, follow: false } };
 
 export default async function Page() {
   if (!await isAdmin()) redirect('/admin/login');

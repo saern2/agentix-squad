@@ -344,7 +344,7 @@ function Homepage() {
   return (
     <form className="admin-card" onSubmit={save}>
       <h2>Homepage headline</h2>
-      <p className="muted">The first line of the hero and the sentence under it.</p>
+      <p className="muted">The first line of the hero and the sentence under it. The line “with people who already climbed.” follows your headline.</p>
       <label>Headline<Input value={headline} onChange={(e) => setHeadline(e.target.value)} required minLength={3} maxLength={50} disabled={loading} /></label>
       <label>Introduction<Textarea value={description} onChange={(e) => setDescription(e.target.value)} required minLength={10} maxLength={260} rows={3} disabled={loading} /></label>
       <div className="application-actions"><Button className="primary-button" disabled={busy || loading} type="submit">{busy ? 'Saving…' : 'Save homepage'}</Button><span className="muted" role="status">{notice}</span></div>
