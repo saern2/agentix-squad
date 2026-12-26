@@ -10,6 +10,8 @@ const first = (name: string) => name.trim().split(/\s+/)[0] || 'there';
 const unlink = (s: string) => s.replace(/(?:https?:\/\/|www\.)\S+/gi, '[link]').replace(/\b[\w-]+\.(?:com|net|org|io|co|app|dev|xyz|info|ru|top|site|online)\b\S*/gi, '[link]');
 const contact = () => (facts.supportEmail.value ? `Reply to this email or write to ${facts.supportEmail.value} and a person will answer.` : 'Reply to this email and a person will answer.');
 const sign = 'Agentix Squad';
+/** `byHand`: no email service is connected, so the site cannot send a new link by itself. */
+const expired = (byHand?: boolean) => (byHand ? 'If the link has expired, reply to this email and we will send you a new one.' : 'If the link has expired, use “Forgot password” on the sign-in page to get a new one.');
 const build = (subject: string, parts: (string | false | undefined)[]): Message => ({ subject, text: [...parts.filter(Boolean), sign].join('\n\n') });
 
 export function deadline(at: number, timezone: string) {
@@ -33,7 +35,7 @@ export function received(id: string, a: Answers, decideBy: number): Message {
 export const decisionTitles: Record<Decision, string> = { accept_paid: 'Accept on the annual plan', accept_scholarship: 'Accept on a scholarship', waitlist: 'Waitlist', decline: 'Not this time', delay: 'Tell them we need more time' };
 
 /** `link` opens the member account (scholarship). `note` is the reviewer's own line, always shown to the applicant. */
-export function decided(decision: Decision, a: { id: string; name: string; build: string; timezone: string }, o: { note?: string; link?: string; decideBy?: number }): Message {
+export function decided(decision: Decision, a: { id: string; name: string; build: string; timezone: string }, o: { note?: string; link?: string; decideBy?: number; byHand?: boolean }): Message {
   const hi = `Hi ${first(a.name)},`, note = o.note?.trim(), goal = `You told us what you want to have built in 90 days:\n“${a.build}”`, ref = referenceOf(a.id);
   switch (decision) {
     case 'accept_paid': return build('You are approved for Agentix Squad', [hi, 'A person read your application and approved it. Welcome.', goal, note,
@@ -42,7 +44,7 @@ export function decided(decision: Decision, a: { id: string; name: string; build
     case 'accept_scholarship': return build('Your Agentix Squad scholarship is approved', [hi, 'A person read your application and approved your scholarship. Welcome.', goal, note,
       `The scholarship\n${facts.scholarshipCoverage.value ? `It covers ${facts.scholarshipCoverage.value}. ` : ''}${terms.scholarshipLength}\nWe expect what we expect of every member: take part, give feedback, finish things.\n${terms.scholarshipPromise}`,
       `Next step\nAccept the terms and choose a password for your member account. The link works once and expires in 7 days:\n${o.link}`,
-      'If the link has expired, use “Forgot password” on the sign-in page to get a new one.', contact()]);
+      expired(o.byHand), contact()]);
     case 'waitlist': return build('Your Agentix Squad application: waitlist', [hi, 'A person read your application. We cannot offer you a place right now, and we would like to keep your application open.', note,
       'You do not need to do anything. We email you if that changes, and you can apply again whenever your situation or your project moves on.', contact()]);
     case 'decline': return build('Your Agentix Squad application', [hi, 'A person read your application. We are not offering you a place this time.', note,
@@ -52,7 +54,7 @@ export function decided(decision: Decision, a: { id: string; name: string; build
   }
 }
 
-export const accountReady = (name: string, link: string): Message => build('Your Agentix Squad member account is ready', [`Hi ${first(name)},`, `Thank you for joining on the annual plan at ${price}. Choose a password to open your member account. The link works once and expires in 7 days:\n${link}`, 'If the link has expired, use “Forgot password” on the sign-in page to get a new one.', contact()]);
+export const accountReady = (name: string, link: string, byHand = false): Message => build('Your Agentix Squad member account is ready', [`Hi ${first(name)},`, `Thank you for joining on the annual plan at ${price}. Choose a password to open your member account. The link works once and expires in 7 days:\n${link}`, expired(byHand), contact()]);
 export const resetPassword = (name: string, link: string): Message => build('Choose a new password', [`Hi ${first(name)},`, `Use this link to choose a new password for your Agentix Squad account. It works once and expires in one hour:\n${link}`, 'If you did not ask for this, ignore this email. Your password stays as it is.']);
 export const resumeDraft = (link: string): Message => build('Continue your Agentix Squad application', ['Hi,', `Your answers are saved. Continue here within 30 days:\n${link}`, 'After 30 days we delete them. Anyone with this link can read your answers, so do not forward it.', 'If you did not ask for this, ignore this email.']);
 export const confirmWeekly = (link: string): Message => build('Confirm your weekly email', ['Hi,', `Confirm that you want the weekly Agentix Squad email: what members built, one useful workflow, and invites to open sessions.\n${link}`, 'If you did not ask for this, ignore this email. Without your confirmation we send nothing more.']);

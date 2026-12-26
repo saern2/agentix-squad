@@ -95,7 +95,7 @@ function ApplicationRow({ row, emailReady, onSaved }: { row: Application; emailR
           <div className="muted">{pathwayLabel(row.pathway)} · {row.experience} · {when(row.created_at)}{details && <> · {referenceOf(row.id)}</>}</div>
           {waiting && <div className={hoursLeft < 0 ? 'due is-late' : 'due'}>{hoursLeft < 0 ? `Reply is ${-hoursLeft} hours late. Decide, or tell them you need more time.` : `Reply promised within ${hoursLeft} hours`}</div>}
           {Number(row.from_same_email) > 1 && <div className="muted">{row.from_same_email} applications from this email</div>}
-          {row.last_email === 'failed' && <div className="due is-late">The last email to this person was not sent</div>}
+          {emailReady && row.last_email === 'failed' && <div className="due is-late">The last email to this person was not sent</div>}
         </div>
       </div>
       <details className="review-details">
@@ -137,7 +137,7 @@ function Applications({ sheetUrl, webhookConfigured }: { sheetUrl: string; webho
         </div>
       </div>
       {!webhookConfigured && <Notice kind="info">The n8n webhook is not connected yet (N8N_WEBHOOK_URL). Applications are saved here only.</Notice>}
-      {!emailReady && <Notice kind="error">No email service is connected, so applicants get no confirmation and you cannot send decisions.</Notice>}
+      {!emailReady && <Notice kind="info">No email service is connected. Applicants get no automatic confirmation, and you send each decision from your own inbox: decide below, then copy the email we write for you.</Notice>}
       <div className="select-field narrow">
         <label id="filter-label">Show</label>
         <Select value={filter} disabled={loading} onValueChange={(v) => load(0, v)}><SelectTrigger aria-labelledby="filter-label"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="open">Waiting for a decision</SelectItem><SelectItem value="all">All applications</SelectItem><SelectItem value="scholarship">Scholarships</SelectItem><SelectItem value="paid">Annual plan</SelectItem><SelectItem value="unsure">Not sure yet</SelectItem><SelectItem value="network">Earlier applications</SelectItem></SelectContent></Select>

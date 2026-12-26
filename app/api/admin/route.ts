@@ -60,7 +60,8 @@ export async function PATCH(req: Request) {
         const row = await db.prepare('SELECT pathway,status,(details IS NOT NULL) AS current FROM applications WHERE id=?').bind(d.id).first<{ pathway: string; status: string; current: number }>();
         if (!row) return Response.json({ error: 'Application not found.' }, { status: 404 });
         if (d.status === 'scholarship_selected' && row.pathway !== 'scholarship') return Response.json({ error: 'Scholarship selection applies only to scholarship applications.' }, { status: 400 });
-        // A decision always emails the applicant, so it cannot be set quietly from here.
+        if (row.status === 'accepted' && d.status !== 'accepted') return Response.json({ error: 'This person is already accepted. Refresh the list. To end their access, pause them in Members.' }, { status: 409 });
+        // The applicant is told about every decision, so it cannot be set quietly from here.
         if (d.status !== row.status && (row.current ? !openStatuses.includes(d.status) : d.status === 'accepted')) return Response.json({ error: 'Use the decision buttons, so the applicant is told.' }, { status: 409 });
         await db.prepare('UPDATE applications SET status = ?, notes = ? WHERE id = ?').bind(d.status, d.notes, d.id).run();
         await audit('application.reviewed', referenceOf(d.id), row.status === d.status ? 'notes' : `${row.status} to ${d.status}`);

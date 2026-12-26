@@ -15,6 +15,9 @@ Use **Need more time** before the promise runs out: it emails the person and add
   Send the acceptance again if it runs out.
 - **Annual plan:** the email says how to continue. Take the payment, then choose **Payment
   received, open account**.
+- **No email service connected:** choose the decision, press **Save and get the email**, then copy
+  the message, open Gmail and paste it. Press **I have sent it** when done. Reply within 48 hours.
+  Closed the page too early? For an acceptance, use **Send acceptance again**.
 - If an email fails, the application says so. Choose the same decision again.
 - **Delete application** removes it here. Delete the Google Sheet row separately.
 

@@ -130,10 +130,10 @@
 .auth-links{margin-top:18px;font-size:.85rem;color:#b9c8cd;text-align:center}
 .auth-links button{background:none;border:0;color:#a8d0ee;cursor:pointer;font:inherit}.auth-links a{color:#a8d0ee}
 .course-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:22px}
-.course-card{text-align:left;background:#0b111b;border:1px solid #ffffff16;border-radius:14px;overflow:hidden;color:#f4f8ff;cursor:pointer;display:flex;flex-direction:column;padding:0;transition:transform .25s,border-color .25s}
+.course-card{text-align:left;background:var(--card);border:1px solid #ffffff16;border-radius:14px;overflow:hidden;color:#f4f8ff;cursor:pointer;display:flex;flex-direction:column;padding:0;transition:transform .25s,border-color .25s}
 .course-card:hover{transform:translateY(-4px);border-color:#5f93d9}
 .course-card.is-locked{opacity:.78}.course-card:disabled{cursor:progress}
-.course-thumb{position:relative;display:block;aspect-ratio:16/9;background:linear-gradient(140deg,#13233d,#0a0f18);overflow:hidden}
+.course-thumb{position:relative;display:block;aspect-ratio:16/9;background:linear-gradient(140deg,#24536a,#143240);overflow:hidden}
 .course-thumb img{width:100%;height:100%;object-fit:cover;display:block}
 .course-thumb-fallback{position:absolute;inset:0;display:grid;place-items:center;font-family:Georgia,serif;font-size:3rem;color:#3f6aa8}
 .course-badge{position:absolute;left:12px;bottom:12px;display:inline-flex;align-items:center;gap:5px;font-size:.72rem;letter-spacing:.06em;text-transform:uppercase;background:#102c3acc;border:1px solid #ffffff22;border-radius:999px;padding:5px 10px;color:#e6efff;backdrop-filter:blur(6px)}
@@ -141,7 +141,7 @@
 .course-body strong{font-size:1.1rem;font-weight:500;letter-spacing:-.02em;line-height:1.3}
 .course-text{color:#b9c8cd;font-size:.875rem;line-height:1.55;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .course-cta{display:inline-flex;align-items:center;gap:5px;color:#a8d0ee;font-size:.82rem;margin-top:6px}
-.admin-card{padding:26px;border:1px solid #ffffff16;background:#0b111b;border-radius:14px;margin:18px 0}
+.admin-card{padding:26px;border:1px solid #ffffff16;background:var(--card);border-radius:14px;margin:18px 0}
 .admin-header{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:18px;flex-wrap:wrap}
 .admin-header .search{max-width:280px;background:#ffffff05!important;border-color:#ffffff1f!important}
 .group-title{display:flex;align-items:center;gap:8px;font-size:.8rem;letter-spacing:.08em;text-transform:uppercase;color:#a9bac0;margin:22px 0 6px;font-weight:500}

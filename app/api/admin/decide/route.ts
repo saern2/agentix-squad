@@ -22,9 +22,9 @@ export async function POST(request: Request) {
     const row = await applicationRow(d.id);
     if (!row) return Response.json({ error: 'Application not found.' }, { status: 404 });
     if (!row.details) return Response.json({ error: 'Earlier applications are reviewed with the status menu.' }, { status: 409 });
-    if (d.action === 'open_account') return Response.json({ ok: true, emailed: await openPaidAccount(row) }, noStore);
+    if (d.action === 'open_account') return Response.json({ ok: true, ...await openPaidAccount(row) }, noStore);
     if (d.action === 'preview') return Response.json({ to: row.email, ...preview(row, d.decision, d.note) }, noStore);
-    return Response.json({ ok: true, emailed: await decide(row, d.decision, d.note) }, noStore);
+    return Response.json({ ok: true, ...await decide(row, d.decision, d.note) }, noStore);
   } catch (error) {
     if (error instanceof Refused) return Response.json({ error: error.message }, { status: 409 });
     console.error('Decision failed', error);

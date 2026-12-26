@@ -14,7 +14,7 @@ export const applicationRow = (id: string) => database().prepare('SELECT id,name
 export class Refused extends Error {}
 
 const facts = (row: Row) => { const a = JSON.parse(row.details || '{}').answers as Answers; return { id: row.id, name: row.name, build: a.build, timezone: a.timezone }; };
-export const preview = (row: Row, decision: Decision, note: string): Message => decided(decision, facts(row), { note, link: '[private link, created when you send]', decideBy: Date.now() + REVIEW_HOURS * 3600_000 });
+export const preview = (row: Row, decision: Decision, note: string): Message => decided(decision, facts(row), { note, byHand: !emailProvider(), link: emailProvider() ? '[private link, created when you send]' : '[private link, created when you save]', decideBy: Date.now() + REVIEW_HOURS * 3600_000 });
 
 /** Creates (or approves) the member account and returns a single-use link to choose a password. */
 async function openAccount(row: Row, kind: 'invite' | 'invite_scholarship') {
@@ -27,33 +27,39 @@ async function openAccount(row: Row, kind: 'invite' | 'invite_scholarship') {
   return createLink(kind, member.id);
 }
 
-/** Saves the decision, opens the account if it includes one, then emails the applicant. */
-export async function decide(row: Row, decision: Decision, note: string) {
-  if (!emailProvider()) throw new Refused('Connect an email service first, so the applicant is told.');
+export type Told = { emailed: boolean; /** Set when no email service is connected: the administrator sends this. */ byHand?: Message & { to: string } };
+/** Emails the applicant, or hands the exact message to the administrator to send. */
+async function tell(kind: string, row: Row, m: Message): Promise<Told & { note: string }> {
+  if (!emailProvider()) return { emailed: false, byHand: { to: row.email, ...m }, note: 'to send by hand' };
+  const emailed = await sendEmail(kind, row.email, m, row.id);
+  return { emailed, note: emailed ? 'emailed' : 'email failed' };
+}
+
+/** Saves the decision, opens the account if it includes one, then tells the applicant. */
+export async function decide(row: Row, decision: Decision, note: string): Promise<Told> {
   if (row.status === 'accepted' && decision !== `accept_${row.accepted_as}`) throw new Refused('This person is already accepted. To end their access, pause them in Members.');
-  const now = Date.now(), db = database();
+  const now = Date.now(), db = database(), byHand = !emailProvider();
   if (decision === 'delay') {
     const decideBy = Math.max(now, Number(row.decide_by) || 0) + REVIEW_HOURS * 3600_000;
     await db.prepare('UPDATE applications SET decide_by=? WHERE id=?').bind(decideBy, row.id).run();
-    const emailed = await sendEmail('delay', row.email, decided('delay', facts(row), { note, decideBy }), row.id);
-    await audit('application.delay', referenceOf(row.id), emailed ? 'emailed' : 'email failed');
-    return emailed;
+    const { note: log, ...told } = await tell('delay', row, decided('delay', facts(row), { note, decideBy }));
+    await audit('application.delay', referenceOf(row.id), log);
+    return told;
   }
   const link = decision === 'accept_scholarship' ? await openAccount(row, 'invite_scholarship') : undefined;
   const status = decision === 'waitlist' ? 'waitlisted' : decision === 'decline' ? 'declined' : 'accepted';
   const as = decision === 'accept_paid' ? 'paid' : decision === 'accept_scholarship' ? 'scholarship' : null;
   await db.prepare('UPDATE applications SET status=?, accepted_as=?, decided_at=? WHERE id=?').bind(status, as, now, row.id).run();
-  const emailed = await sendEmail(decision, row.email, decided(decision, facts(row), { note, link }), row.id);
-  await audit(`application.${decision}`, referenceOf(row.id), emailed ? 'emailed' : 'email failed');
+  const { note: log, ...told } = await tell(decision, row, decided(decision, facts(row), { note, link, byHand }));
+  await audit(`application.${decision}`, referenceOf(row.id), log);
   await count('decision_sent', decision);
-  return emailed;
+  return told;
 }
 
 /** Until checkout exists (Phase 4): the administrator opens an annual member's account after receiving payment. */
-export async function openPaidAccount(row: Row) {
-  if (!emailProvider()) throw new Refused('Connect an email service first, so they get their link.');
+export async function openPaidAccount(row: Row): Promise<Told> {
   if (row.status !== 'accepted' || row.accepted_as !== 'paid') throw new Refused('Accept this person on the annual plan first.');
-  const emailed = await sendEmail('account', row.email, accountReady(row.name, await openAccount(row, 'invite')), row.id);
-  await audit('application.account_opened', referenceOf(row.id), emailed ? 'emailed' : 'email failed');
-  return emailed;
+  const { note: log, ...told } = await tell('account', row, accountReady(row.name, await openAccount(row, 'invite'), !emailProvider()));
+  await audit('application.account_opened', referenceOf(row.id), log);
+  return told;
 }

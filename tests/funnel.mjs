@@ -65,6 +65,7 @@ try {
   await admin('/api/admin/courses/access', { courseId: course, emails: to('ada') });
   assert.match((await member(`/api/members/open?id=${course}`)).location, /^https:\/\/drive/); assert.match((await member('/learn')).text, new RegExp(`Course ${run}`));
   assert.equal((await decide(ada.id, 'decline')).status, 409, 'an accepted person is not declined by accident');
+  assert.equal((await admin('/api/admin', { action: 'review', id: ada.id, status: 'new', notes: '' }, 'PATCH')).status, 409, 'saving notes on a stale page does not undo an acceptance');
 
   // Forgot password, for someone real and someone unknown
   assert.deepEqual([(await anon('/api/members/forgot', { email: to('ada') })).text, 200], [(await anon('/api/members/forgot', { email: `nobody${run}@example.test` })).text, 200]);
