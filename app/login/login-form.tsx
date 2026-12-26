@@ -23,8 +23,8 @@ export default function LoginForm({ configured }: { configured: boolean }) {
   return (
     <div className="auth">
       <div className="auth-side">
-        <div className="eyebrow">MEMBER AREA</div>
-        <h1>{forgot ? <>Get a new <em>password.</em></> : <>Welcome <em>back.</em></>}</h1>
+        <div className="eyebrow">Member area</div>
+        <h1>{forgot ? <>Get a new password.</> : <>Welcome back.</>}</h1>
         <p>{forgot ? 'We email you a link to choose a new one. It works for one hour.' : 'Sign in to open your courses.'}</p>
       </div>
       <form className="auth-card" onSubmit={submit} noValidate>

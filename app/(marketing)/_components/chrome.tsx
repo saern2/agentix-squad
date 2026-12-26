@@ -27,7 +27,7 @@ export default function Chrome({ children }: { children: React.ReactNode }) {
       {staging && <aside className="m-staging" aria-label="Staging notice">Staging. Marked items are unconfirmed and block launch.</aside>}
       <header className="m-header"><div className="m-header-in"><Brand /><Menu links={nav} /><Link className="m-button m-button-small" href="/apply">Apply</Link></div></header>
       <main id="main" tabIndex={-1}>{children}</main>
-      <footer className="m-footer">
+      <footer className="m-footer m-dark">
         <div className="m-footer-in">
           <div>
             <Brand small />

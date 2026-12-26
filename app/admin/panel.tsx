@@ -395,7 +395,7 @@ function LmsSwitch({ initialOpen }: { initialOpen: boolean }) {
 /* ------------------------------------------------------------------ panel */
 export default function Admin({ sheetUrl, webhookConfigured, initialLmsOpen }: { sheetUrl: string; webhookConfigured: boolean; initialLmsOpen: boolean }) {
   return <>
-    <div className="page-head"><div><div className="eyebrow">AGENTIX SQUAD / ADMIN</div><h1>Members, applications, <em>courses.</em></h1></div></div>
+    <div className="page-head"><div><div className="eyebrow">Admin</div><h1>Members, applications, courses.</h1></div></div>
     <LmsSwitch initialOpen={initialLmsOpen} />
     <Tabs defaultValue="applications">
       <TabsList><TabsTrigger value="applications">Applications</TabsTrigger><TabsTrigger value="members">Members</TabsTrigger><TabsTrigger value="courses">Courses</TabsTrigger><TabsTrigger value="homepage">Homepage</TabsTrigger><TabsTrigger value="activity">Activity</TabsTrigger><TabsTrigger value="security">Security</TabsTrigger></TabsList>

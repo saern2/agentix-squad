@@ -14,10 +14,10 @@ export default function Manage() {
   async function run() { setBusy(true); setError(''); const r = await post('/api/weekly/manage', link); setBusy(false); if (r.ok) setDone(true); else setError(r.error); }
 
   if (link === undefined) return <h1>Your weekly email</h1>;
-  if (!link) return <><h1>This link <em>is incomplete.</em></h1><p className="m-lead">Open the full link from the email, or <Link href="/#not-ready">sign up again</Link>.</p></>;
-  if (done && link.action === 'stop') return <><h1>You are <em>unsubscribed.</em></h1><p className="m-lead" role="status">We will not send you the weekly email again.</p></>;
+  if (!link) return <><h1>This link is incomplete.</h1><p className="m-lead">Open the full link from the email, or <Link href="/#not-ready">sign up again</Link>.</p></>;
+  if (done && link.action === 'stop') return <><h1>You are unsubscribed.</h1><p className="m-lead" role="status">We will not send you the weekly email again.</p></>;
   if (done) return <>
-    <h1>You are in. <em>Start with this.</em></h1>
+    <h1>You are in. Start with this.</h1>
     <p className="m-lead" role="status">Your email is confirmed. Here is something to do before the first one arrives.</p>
     <h2>One useful thing in a week</h2>
     <ol className="f-plan">
@@ -31,7 +31,7 @@ export default function Manage() {
     <p>Those five lines are your first piece of work to show. <Link href="/apply">Apply when you want people to look at it with you</Link>.</p>
   </>;
   return <>
-    <h1>{link.action === 'confirm' ? <>One click <em>to confirm.</em></> : <>Stop the <em>weekly email?</em></>}</h1>
+    <h1>{link.action === 'confirm' ? <>One click to confirm.</> : <>Stop the weekly email?</>}</h1>
     <p className="m-lead">{link.action === 'confirm' ? 'We send one email a week, and you can stop it at any time.' : 'You will not be asked to sign in or explain why.'}</p>
     <button type="button" className="m-button" disabled={busy} onClick={run}>{busy ? 'One moment…' : link.action === 'confirm' ? 'Yes, send me the weekly email' : 'Stop the weekly email'}</button>
     {error && <p className="f-error" role="alert">{error}</p>}

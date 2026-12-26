@@ -1,4 +1,4 @@
-import { Apply, Fact, Head, PageHead } from '../_components/bits';
+import { Apply, Fact, Final, Head, PageHead } from '../_components/bits';
 import { Story } from '../_components/sections';
 import { pageMeta } from '@/lib/site';
 
@@ -6,10 +6,10 @@ export const metadata = pageMeta('About: why Agentix Squad exists', 'The story b
 
 export default function About() {
   return <>
-    <PageHead name="About" path="/about" title="Time for time." em="That is the trade.">People who know the way shorten the climb for people who do not. Everyone gives something back.</PageHead>
-    <section className="m-section" id="story"><Head eyebrow="Founding story" title="A year the first time." em="A day the second." /><Story /></section>
+    <PageHead name="About" path="/about" art="the-peak" title="Time for time." em="That is the trade.">People who know the way shorten the climb for people who do not. Everyone gives something back.</PageHead>
+    <section className="m-section" id="story"><Head title="A year the first time." em="A day the second." /><Story /></section>
     <section className="m-section">
-      <Head eyebrow="Who runs it" title="A person," em="with a name." />
+      <Head title="Who runs it" />
       <dl className="m-week">
         <div><dt>Founder</dt><dd><Fact id="founderName" /></dd></div>
         <div><dt>Operator</dt><dd><Fact id="operatorName" />, <Fact id="operatorCountry" /></dd></div>
@@ -17,6 +17,6 @@ export default function About() {
         <div><dt>Community</dt><dd>It began as a WhatsApp community, which is still where members talk day to day.</dd></div>
       </dl>
     </section>
-    <section className="m-section m-final"><h2>Come and <em>climb with us.</em></h2><Apply /></section>
+    <Final title="Come and climb with us."><Apply /></Final>
   </>;
 }

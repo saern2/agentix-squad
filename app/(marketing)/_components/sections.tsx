@@ -7,16 +7,48 @@ import { levels, phases, planCards, week, type Faq } from './content';
 /* External images are already sized; next/image would add a runtime dependency on the host. */
 /* eslint-disable @next/next/no-img-element */
 
+const scene: Record<string, [string, string]> = {
+  'Base Camp': ['base-camp', 'At the foot of the mountain, one person takes the end of a tangled thread from another and shows the path.'],
+  'The Climb': ['the-climb', 'Halfway up a lantern-lit path, one person reaches back to help the next.'],
+  'The Peak': ['the-peak', 'Two people stand by the flag at the top, looking out at the sunrise.'],
+};
+
 export function Mountain() {
   return (
-    <ol className="m-levels" aria-label="From the peak down to base camp">
-      {levels.map((l) => (
+    <ol className="m-levels">
+      {[...levels].reverse().map((l) => (
         <li key={l.name}>
-          <div><h3>{l.name}</h3><p>{l.who}</p></div>
-          <dl><div><dt>Gives</dt><dd>{l.gives}</dd></div><div><dt>Gets</dt><dd>{l.gets}</dd></div></dl>
+          <img src={`/images/scenes/${scene[l.name][0]}.webp`} alt={scene[l.name][1]} width={960} height={680} loading="lazy" decoding="async" />
+          <h3>{l.name}</h3><p className="m-who">{l.who}</p>
+          <dl><div><dt>You give</dt><dd>{l.gives}</dd></div><div><dt>You get</dt><dd>{l.gets}</dd></div></dl>
         </li>
       ))}
     </ol>
+  );
+}
+
+/** One review, shown rather than described. Works without JavaScript: two radio buttons and CSS. */
+export function Review() {
+  return (
+    <figure className="m-review">
+      <fieldset className="m-tabs"><legend className="sr-only">Show the build</legend>
+        <label><input type="radio" name="version" value="1" defaultChecked /><span>First try</span></label>
+        <label><input type="radio" name="version" value="2" /><span>After feedback</span></label>
+      </fieldset>
+      <p className="m-build-name">Email sorter for a small shop</p>
+      <blockquote className="m-mail-in"><span>A customer writes</span>“Hi, my order was due Tuesday and it still hasn’t arrived. Can you check?”</blockquote>
+      <div className="m-v1">
+        <h3>Instructions</h3><p>Read this email and tell me what to do.</p>
+        <h3>What the AI says</h3><p>The customer seems concerned about an order. You may want to respond promptly and offer assistance.</p>
+        <aside><strong>Someone further up says</strong>That answer can’t be used. Give it the four piles you really sort into, and tell it what to do when it isn’t sure.</aside>
+      </div>
+      <div className="m-v2">
+        <h3>Instructions</h3><p>Put this email in one pile: refund, late order, question or other. Quote the words that decided it. If you are not sure, say other.</p>
+        <h3>What the AI says</h3><p>Late order. “My order was due Tuesday.”</p>
+        <aside><strong>What changed</strong>The shop can act on it, and anyone can check why it chose that pile.</aside>
+      </div>
+      <figcaption>An example we wrote to show how a review works.</figcaption>
+    </figure>
   );
 }
 
@@ -29,21 +61,17 @@ export function FitLists() {
   );
 }
 
-/** One year against one day, drawn at true scale: the second bar is 1/365 of the first. */
+/** The founder's year and the founder's day, drawn as two paths. */
 export function Story() {
   return (
     <div className="m-story">
-      <div className="m-scale" role="img" aria-label="Two bars drawn to scale. One year is a full-width bar. Twenty-four hours is a sliver, one 365th of its length.">
-        <div><span>First site, alone</span><strong>One year</strong></div><i />
-        <div><span>Second site, knowing the way</span><strong>24 hours</strong></div><i className="is-day" />
-        <small>Drawn to scale.</small>
-      </div>
       <div className="m-story-text">
-        <p>“I built a site that took a full year to get properly approved in Google Search Console, from 27 December to 27 December. The work was not the hard part. I procrastinated, and I did not know the next step.</p>
-        <p>Later I was assigned a business site. It was approved within 24 hours, because by then I knew the path.</p>
-        <p>Agentix Squad exists to delete that one-year gap for the next person.”</p>
-        <p className="m-by"><Fact id="founderName" />, founder. <Fact id="storySites" /></p>
-      </div>
+          <p>“I built a site that took a full year to get properly approved in Google Search Console, from 27 December to 27 December. The work was not the hard part. I procrastinated, and I did not know the next step.</p>
+          <p>Later I was assigned a business site. It was approved within 24 hours, because by then I knew the path.</p>
+          <p>Agentix Squad exists to delete that one-year gap for the next person.”</p>
+          <p className="m-by"><Fact id="founderName" />, founder. <Fact id="storySites" /></p>
+        </div>
+        <img className="m-years" src="/images/scenes/year-and-day.webp" alt="Two paths. The first site took one year and its path loops over itself. The second took a day and its path is short and straight." width={1100} height={450} loading="lazy" decoding="async" />
     </div>
   );
 }
@@ -53,7 +81,10 @@ export function Week() {
 }
 
 export function Phases() {
-  return <ol className="m-phases">{phases.map((p, i) => <li key={p.name}><span className="m-phase">Phase {i + 1}</span><h3>{p.name}</h3><p>{p.body}</p><p className="m-build"><strong>You build:</strong> {p.build}</p></li>)}</ol>;
+  return <div className="m-route">
+      <img src="/images/scenes/three-phases.webp" alt="One thread: first a tangle, then a steady loop, then a finished page on a laptop." width={1500} height={252} loading="lazy" decoding="async" />
+      <ol className="m-phases">{phases.map((p, i) => <li key={p.name}><span className="m-phase">Phase {i + 1}</span><h3>{p.name}</h3><p>{p.body}</p><p className="m-build"><strong>You build:</strong> {p.build}</p></li>)}</ol>
+    </div>;
 }
 
 export function MemberStrip() {
@@ -91,7 +122,7 @@ export function Testimonials() {
 export function Plans() {
   return (
     <div className="m-plans">
-      <article>
+      <article className="m-dark">
         <h3>Annual plan</h3>
         <p className="m-price">{planCards.annual.price}</p>
         <ul>{planCards.annual.includes.map((x) => <li key={x}>{x}</li>)}</ul>

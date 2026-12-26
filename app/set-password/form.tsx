@@ -28,8 +28,8 @@ export default function PasswordForm({ terms }: { terms: string[] }) {
   return (
     <div className="auth">
       <div className="auth-side">
-        <div className="eyebrow">MEMBER AREA</div>
-        <h1>{scholar ? <>Welcome to <em>the Squad.</em></> : <>Choose your <em>password.</em></>}</h1>
+        <div className="eyebrow">Member area</div>
+        <h1>{scholar ? <>Welcome to the Squad.</> : <>Choose your password.</>}</h1>
         <p>{scholar ? 'Read the terms, choose a password, and your member account opens.' : 'You will be signed in straight away. Other devices are signed out.'}</p>
       </div>
       <form className="auth-card" onSubmit={submit} noValidate>

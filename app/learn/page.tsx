@@ -31,8 +31,8 @@ export default async function LearnPage({ searchParams }: { searchParams: Promis
     return (
       <MemberShell signedIn>
         <div className="auth-side status-screen">
-          <div className="eyebrow">YOU ARE ON THE WAITLIST</div>
-          <h1>Hi {firstName}, <em>your place is saved.</em></h1>
+          <div className="eyebrow">You are on the waitlist</div>
+          <h1>Hi {firstName}, your place is saved.</h1>
           <p>The Agentix Squad member area opens soon. We are reviewing every application personally and will email <strong>{member.email}</strong> the moment your courses are ready.</p>
           {application
             ? <p className="muted"><Sparkles size={15} /> {pathwayLabel(application.pathway)} application received on {new Date(Number(application.created_at)).toLocaleDateString(undefined, { day: 'numeric', month: 'long', year: 'numeric' })}.</p>
@@ -47,8 +47,8 @@ export default async function LearnPage({ searchParams }: { searchParams: Promis
     return (
       <MemberShell signedIn>
         <div className="auth-side status-screen">
-          <div className="eyebrow">AWAITING APPROVAL</div>
-          <h1>Hi {firstName}, <em>you are on the list.</em></h1>
+          <div className="eyebrow">Awaiting approval</div>
+          <h1>Hi {firstName}, you are on the list.</h1>
           <p>The Agentix team reviews every new account personally. As soon as yours is approved, your courses appear on this page.</p>
           <p className="muted"><Clock size={15} /> Usually within a few days. Check back after you hear from us.</p>
         </div>
@@ -66,7 +66,7 @@ export default async function LearnPage({ searchParams }: { searchParams: Promis
   return (
     <MemberShell signedIn>
       <div className="page-head">
-        <div><div className="eyebrow">YOUR COURSES</div><h1>Welcome{firstName ? `, ${firstName}` : ''}. <em>Pick up where you left off.</em></h1></div>
+        <div><div className="eyebrow">Your courses</div><h1>Welcome{firstName ? `, ${firstName}` : ''}. Pick up where you left off.</h1></div>
       </div>
       {notice && <Notice kind="info">{notices[notice]}</Notice>}
       {loadError && <Notice kind="error">{loadError}</Notice>}

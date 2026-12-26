@@ -19,13 +19,18 @@ export function ProofComing({ id }: { id: ProofId }) {
   return <p className="m-slot"><strong>[PROOF COMING]</strong> {proofLabels[id]}. Hidden on the live site until real material is added.</p>;
 }
 
-export function Head({ eyebrow, title, em, children, numbered = false }: { eyebrow: string; title: string; em: string; children?: React.ReactNode; numbered?: boolean }) {
+export function Head({ title, em = '', children }: { title: string; em?: string; children?: React.ReactNode }) {
+  return <div className="m-head"><h2>{title} {em}</h2>{children && <p className="m-lead">{children}</p>}</div>;
+}
+
+/** Closing scene shared by every page: the view from the top. */
+export function Final({ title, id, children }: { title: string; id?: string; children: React.ReactNode }) {
   return (
-    <div className="m-head">
-      <p className={numbered ? 'm-eyebrow m-num' : 'm-eyebrow'}>{eyebrow}</p>
-      <h2>{title} <em>{em}</em></h2>
-      {children && <p className="m-lead">{children}</p>}
-    </div>
+    <section className="m-final m-dark" id={id}>
+      {/* eslint-disable-next-line @next/next/no-img-element -- already sized and compressed */}
+      <img src="/images/scenes/night.webp" alt="" width={1800} height={765} loading="lazy" decoding="async" />
+      <div><h2>{title}</h2>{children}</div>
+    </section>
   );
 }
 
@@ -34,13 +39,16 @@ export function Apply({ path, children = 'Apply for membership' }: { path?: 'ann
 }
 
 /** Inner-page heading with visible breadcrumb and matching structured data. */
-export function PageHead({ name, path, title, em, children }: { name: string; path: string; title: string; em: string; children: React.ReactNode }) {
+export function PageHead({ name, path, title, em = '', art, children }: { name: string; path: string; title: string; em?: string; art?: 'base-camp' | 'the-climb' | 'the-peak'; children: React.ReactNode }) {
   return (
     <div className="m-pagehead">
       <JsonLd data={{ '@type': 'BreadcrumbList', itemListElement: [{ '@type': 'ListItem', position: 1, name: 'Home', item: 'https://agentixsquad.com' }, { '@type': 'ListItem', position: 2, name, item: `https://agentixsquad.com${path}` }] }} />
       <nav aria-label="Breadcrumb" className="m-crumbs"><Link href="/">Home</Link><span aria-hidden="true">/</span><span aria-current="page">{name}</span></nav>
-      <h1>{title} <em>{em}</em></h1>
-      <p className="m-lead">{children}</p>
+      <div className="m-pagehead-in">
+        <div><h1>{title} {em}</h1><p className="m-lead">{children}</p></div>
+        {/* eslint-disable-next-line @next/next/no-img-element -- already sized and compressed */}
+        {art && <img src={`/images/scenes/${art}.webp`} alt="" width={960} height={680} decoding="async" />}
+      </div>
     </div>
   );
 }

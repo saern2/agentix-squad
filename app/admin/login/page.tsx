@@ -13,8 +13,8 @@ export default async function Login() {
     <MemberShell>
       <div className="auth">
         <div className="auth-side">
-          <div className="eyebrow">ADMINISTRATOR</div>
-          <h1>Admin <em>sign in.</em></h1>
+          <div className="eyebrow">Administrator</div>
+          <h1>Admin sign in.</h1>
           <p>Applications, members and courses. Members sign in at <a href="/login">/login</a>.</p>
         </div>
         <div className="auth-card">

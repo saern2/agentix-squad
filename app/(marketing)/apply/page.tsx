@@ -22,8 +22,7 @@ export default async function ApplyPage({ searchParams }: { searchParams: Promis
   return (
     <section className="m-section m-apply">
       <div>
-        <p className="m-eyebrow">Your application</p>
-        <h1>Four short steps, <em>about four minutes.</em></h1>
+        <h1>Four short steps, about four minutes.</h1>
         <p className="m-lead">No account and no payment. A person reads it and replies within <Fact id="reviewTime" />.</p>
         {before && <p className="f-notice">You applied on {new Date(Number(before.created_at)).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })} ({pathwayLabel(before.pathway).toLowerCase()}). Status: {(statusLabels[before.status] ?? before.status).toLowerCase()}. You only need to apply again if something has changed.</p>}
         <dl className="m-apply-terms"><dt>Annual plan, {price}</dt><dd>{terms.billing} {terms.guarantee}</dd><dt>Scholarship</dt><dd>{terms.scholarship}</dd></dl>

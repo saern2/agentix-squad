@@ -1,5 +1,5 @@
 import { notFound } from 'next/navigation';
-import { Apply, PageHead } from '../_components/bits';
+import { Apply, Final, PageHead } from '../_components/bits';
 import { Projects } from '../_components/sections';
 import { pageMeta, showProjects } from '@/lib/site';
 
@@ -10,6 +10,6 @@ export default function ProjectsPage() {
   return <>
     <PageHead name="Projects" path="/projects" title="Built here," em="by name.">Every project lists who made it, when, and where to see it working. Published with the builder’s permission.</PageHead>
     <section className="m-section"><h2 className="sr-only">All projects</h2><Projects /></section>
-    <section className="m-section m-final"><h2>Build the <em>next one.</em></h2><Apply /></section>
+    <Final title="Build the next one."><Apply /></Final>
   </>;
 }
