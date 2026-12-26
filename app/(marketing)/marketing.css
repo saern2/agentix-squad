@@ -88,7 +88,6 @@ html:has(.m) { scroll-padding-top:84px; }
 /* the founder's year against the founder's day, to scale */
 .m-story { display:grid; grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr); gap:clamp(32px,6vw,90px); align-items:center; }
 .m-story-text p { font:400 clamp(1.3rem,1.8vw,1.6rem)/1.5 var(--serif),Georgia,serif; color:var(--ink); max-width:44ch; }
-.m .m-by, .m-story-text .m-by { color:var(--quiet); font:400 1rem/1.6 var(--sans),sans-serif; margin:0; }
 .m-years { display:block; width:100%; height:auto; }
 
 .m-week { margin:0; }

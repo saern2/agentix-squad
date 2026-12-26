@@ -14,8 +14,6 @@ export const facts = {
   operatorCountry: unknown('operator country'),
   postalAddress: unknown('postal address for legal notices and email'),
   supportEmail: { value: 'samiautomates@gmail.com', label: 'support email' },
-  founderName: { value: 'Samiullah', label: 'founder name as it should appear publicly' },
-  storySites: unknown('names of the two sites and the years, checked by the founder'),
   reviewTime: { value: '24 to 48 hours', label: 'review time' },
   sessionCadence: unknown('live session day, time and timezone'),
   feedbackTime: unknown('how soon project feedback arrives'),

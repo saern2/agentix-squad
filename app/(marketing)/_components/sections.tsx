@@ -61,17 +61,16 @@ export function FitLists() {
   );
 }
 
-/** The founder's year and the founder's day, drawn as two paths. */
+/** The same job done twice, a year and then a day, drawn as two paths. */
 export function Story() {
   return (
     <div className="m-story">
       <div className="m-story-text">
-          <p>“I built a site that took a full year to get properly approved in Google Search Console, from 27 December to 27 December. The work was not the hard part. I procrastinated, and I did not know the next step.</p>
-          <p>Later I was assigned a business site. It was approved within 24 hours, because by then I knew the path.</p>
-          <p>Agentix Squad exists to delete that one-year gap for the next person.”</p>
-          <p className="m-by"><Fact id="founderName" />, founder. <Fact id="storySites" /></p>
-        </div>
-        <img className="m-years" src="/images/scenes/year-and-day.webp" alt="Two paths. The first site took one year and its path loops over itself. The second took a day and its path is short and straight." width={1100} height={450} loading="lazy" decoding="async" />
+        <p>We built a site that took a full year to get properly approved in Google Search Console, from 27 December to 27 December. The work was not the hard part. We put it off, and we did not know the next step.</p>
+        <p>Later we took on a business site. It was approved within 24 hours, because by then we knew the path.</p>
+        <p>Agentix Squad exists to delete that one-year gap for the next person.</p>
+      </div>
+      <img className="m-years" src="/images/scenes/year-and-day.webp" alt="Two paths. The first site took one year and its path loops over itself. The second took a day and its path is short and straight." width={1100} height={450} loading="lazy" decoding="async" />
     </div>
   );
 }

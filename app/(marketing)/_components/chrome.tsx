@@ -31,7 +31,6 @@ export default function Chrome({ children }: { children: React.ReactNode }) {
         <div className="m-footer-in">
           <div>
             <Brand small />
-            <p>Operated by <Fact id="operatorName" />, <Fact id="operatorCountry" />.</p>
             <p>Contact: <SupportEmail /></p>
           </div>
           <nav aria-label="Site">
