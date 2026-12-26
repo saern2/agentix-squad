@@ -1,0 +1,21 @@
+# Claims register
+
+Every number or promise on the public site, where it comes from and who confirms it.
+Update this file, `lib/offer.ts` or `lib/facts.ts`, and `claimsUpdated` in `lib/site.ts` together.
+
+| Claim | Where it is set | Source | Checked | Status |
+|---|---|---|---|---|
+| $1,000 USD/year, billed annually after approval | `lib/offer.ts` | Owner brief, section 20 | 26 Dec 2026 | Owner decision; needs checkout (Phase 4) |
+| 30-day money-back guarantee, first payment, once per member | `lib/offer.ts` | Owner brief, section 20.1 | 26 Dec 2026 | Owner to confirm; counsel review |
+| Renewal reminder, cancel in the member area | `lib/offer.ts` | Owner brief, section 20.1 | 26 Dec 2026 | Not built yet (Phase 4) |
+| Scholarship lasts 12 months, renews on participation | `lib/offer.ts` | Owner brief, section 20.1 | 26 Dec 2026 | Owner to confirm |
+| No scholarship quota; genuine applicants are approved | `/scholarship` | Owner brief, section 19.4 | 26 Dec 2026 | Owner to confirm |
+| Applicants are told the decision by email either way and may reapply | `/`, `/faq`, `/scholarship` | Drafted from the brief | 26 Dec 2026 | Owner to confirm |
+| First site took one year (27 Dec to 27 Dec), second 24 hours | `sections.tsx`, `ascent.tsx` | Founder's account, brief section 19.2 | 26 Dec 2026 | Founder to verify sites, years and evidence |
+| Three questions, about two minutes | `/`, `/apply` | The current form | 26 Dec 2026 | Question count true; time is an estimate |
+| WhatsApp community is active | `/`, `/about` | Owner brief, section 19.3 | 26 Dec 2026 | Owner to confirm |
+| Library holds only material we created, own or may share | `/program` | Owner brief, section 19.7 | 26 Dec 2026 | Needs a rights inventory of current courses |
+| Three program phases and their projects | `content.tsx` | Reworded from the previous homepage | 26 Dec 2026 | Owner to confirm |
+| What is stored, who sees it, 30-day sign-in cookie | `/privacy` | The code | 26 Dec 2026 | True today; counsel review |
+
+Open facts and proof slots are listed in `lib/facts.ts`; a production build prints them.

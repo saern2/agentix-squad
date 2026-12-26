@@ -1,8 +1,7 @@
 import { cookies } from 'next/headers';
-import { createHash } from 'node:crypto';
 import { z } from 'zod';
 import { sameOrigin } from '@/lib/data';
-import { allowLoginAttempt, ensureSchemaOnce } from '@/lib/database';
+import { allowLoginAttempt, ensureSchemaOnce, memberAttemptKey } from '@/lib/database';
 import { readJson, noStore } from '@/lib/request';
 import { memberByEmail, publicMember, touchLogin } from '@/lib/members';
 import { checkPassword, createMemberSession, memberAuthConfigured, memberCookieOptions, MEMBER_COOKIE } from '@/lib/member-session';
@@ -20,8 +19,7 @@ export async function POST(request: Request) {
   const { email, password } = parsed.data;
   try {
     await ensureSchemaOnce();
-    const key = 'member:' + createHash('sha256').update(email).digest('hex').slice(0, 40);
-    if (!await allowLoginAttempt(Date.now(), key, 10)) return Response.json({ error: 'Too many attempts. Try again in 15 minutes.' }, { status: 429, headers: { 'Retry-After': '900' } });
+    if (!await allowLoginAttempt(Date.now(), memberAttemptKey(email), 10)) return Response.json({ error: 'Too many attempts. Try again in 15 minutes.' }, { status: 429, headers: { 'Retry-After': '900' } });
     const member = await memberByEmail(email);
     if (!member || !await checkPassword(password, member.password_hash)) return Response.json({ error: 'Email or password is incorrect.' }, { status: 401 });
     if (member.status === 'blocked') return Response.json({ error: 'This account is paused. Please contact the Agentix team.' }, { status: 403 });

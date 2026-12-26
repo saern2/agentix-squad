@@ -4,7 +4,8 @@ Agentix Squad's website for **Hostinger Node.js Web App + MySQL**.
 
 | What | Where |
 |---|---|
-| Homepage with a three-question application (question 1 creates the member account) | `/` |
+| Public pages | `/`, `/program`, `/projects`, `/scholarship`, `/about`, `/faq`, `/terms`, `/privacy`, `/refund-policy` |
+| Three-question application (question 1 creates the member account) | `/apply` |
 | Application → your MySQL copy **and** n8n → Google Sheet + email | `/api/applications`, `n8n/agentix-applications-workflow.json` |
 | Member area: sign up, sign in, courses | `/login`, `/learn` |
 | Admin: applications, member approvals, courses, access | `/admin` (sign in at `/admin/login`) |
@@ -72,12 +73,26 @@ MySQL and visible in `/admin`.
   applying show as "Signed up only". Approve to open the course area.
 - `/admin → Courses`: add a course with a title, short description, thumbnail (any image; it
   is resized in the browser before upload, or paste an image URL) and its Google Drive link.
-  Share the Drive folder as "Anyone with the link can view".
+  Prefer sharing the Drive folder with each member's Google email: a folder shared as
+  "Anyone with the link" stays open to people you later pause or remove.
 - On a course, **Access**: **Grant to all approved members** (optionally "…except some"),
   or grant specific emails, or **Remove everyone**. Members with access see the course
   unlocked at `/learn` and open the Drive link with one click; others see it locked.
 - Forgot password: `/admin → Members → key icon` generates a temporary password you pass on;
   members change it under **Change password** at `/learn`.
+
+## Launch gate: staging and production builds
+
+Public claims come from two files. `lib/offer.ts` holds the price and trust terms;
+`lib/facts.ts` holds facts only the owner can confirm, plus proof (projects, experts,
+testimonials, member count).
+
+- While anything there is open, `npm run build` **stops** and lists what is missing. On
+  Hostinger the previous version of the site stays online.
+- To preview unfinished pages, build with `SITE_STAGE=staging` on a separate staging app with
+  its own database. Gaps show as `[VERIFY: …]` or `[PROOF COMING]`, and search engines are
+  told not to index it. Never set `SITE_STAGE=staging` on the live app.
+- Every claim and its source: `docs/claims-register.md`.
 
 ## Local development
 
@@ -92,9 +107,10 @@ npm run dev
 
 ## Health check
 
-Open `/api/health` on the deployed site. It reports whether the database answers,
-which tables are missing, and whether admin, member sign-in and the n8n webhook
-are configured. Tables are created automatically at server start and before the
+Open `/api/health` on the deployed site. Anyone sees only whether the site and database
+are up. Signed in as administrator, you also see missing tables and whether admin, member
+sign-in and the n8n webhook are configured. If the site is unhealthy and you cannot sign
+in, the same detail is in the Hostinger runtime log. Tables are created automatically at server start and before the
 first write, so a deploy that skips `db:setup` still works.
 
 ## Verification
@@ -102,7 +118,9 @@ first write, so a deploy that skips `db:setup` still works.
 ```sh
 npm test
 npm run typecheck
-npm run build
+SITE_STAGE=staging npm run build
+# with the staging build running (npm start):
+BASE_URL=http://localhost:3000 npm run test:pages
 ```
 
 ## Official hosting instructions
