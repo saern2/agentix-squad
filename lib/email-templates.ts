@@ -1,5 +1,5 @@
 import { price, terms } from './offer.ts';
-import { facts } from './facts.ts';
+import { facts, paymentsOpen } from './facts.ts';
 import { referenceOf, summary, type Answers, type Decision } from './application.ts';
 
 /** Every email the site sends, as plain text. Prices and terms come from lib/offer.ts. */
@@ -38,7 +38,7 @@ export function decided(decision: Decision, a: { id: string; name: string; build
   switch (decision) {
     case 'accept_paid': return build('You are approved for Agentix Squad', [hi, 'A person read your application and approved it. Welcome.', goal, note,
       `The annual plan\n${terms.billing}\n${terms.guarantee}\n${terms.renewal}\n${terms.cancellation}`,
-      'Next step\nWe send your payment link in a separate email. The full terms are shown before any card details. Your member area opens once you have joined.', contact()]);
+      paymentsOpen ? 'Next step\nWe send your payment link in a separate email. The full terms are shown before any card details. Your member area opens once you have joined.' : 'Next step\nThere is nothing to pay now. We are not taking payments yet. We email you when payment opens, with the full terms, and you decide then. Your member area opens once you have joined.', contact()]);
     case 'accept_scholarship': return build('Your Agentix Squad scholarship is approved', [hi, 'A person read your application and approved your scholarship. Welcome.', goal, note,
       `The scholarship\n${facts.scholarshipCoverage.value ? `It covers ${facts.scholarshipCoverage.value}. ` : ''}${terms.scholarshipLength}\nWe expect what we expect of every member: take part, give feedback, finish things.\n${terms.scholarshipPromise}`,
       `Next step\nAccept the terms and choose a password for your member account. The link works once and expires in 7 days:\n${o.link}`,

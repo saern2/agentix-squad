@@ -1,4 +1,4 @@
-import { Fact, SupportEmail } from '../_components/bits';
+import { Fact, Known, SupportEmail } from '../_components/bits';
 import Legal from '../_components/legal';
 import { pageMeta } from '@/lib/site';
 
@@ -16,7 +16,7 @@ export default function Privacy() {
       <h2>Weekly email</h2><p>If you sign up, we store your email and the goal and level you choose. Nothing is sent until you confirm. An address that is never confirmed is deleted after 30 days, and every weekly email has a link to stop.</p>
       <h2>Cookies and counting</h2><p>One cookie keeps members signed in for up to 30 days. There are no advertising or analytics cookies. We count how often each step of the application is used, as daily totals that hold no name, address or identifier.</p>
       <h2>Security records</h2><p>We count sign-in attempts and form submissions for each email address to stop abuse, using a scrambled form of the address. These counts are deleted after about a day. We record which emails we sent, to whom and when, for one year.</p>
-      <h2>How long</h2><p><Fact id="retention" /></p>
+      <h2>How long</h2><p>We keep applications and accounts for as long as we need them to review applications and run the community.<Known id="retention"> <Fact id="retention" /></Known> You can ask us to delete yours at any time.</p>
       <h2>Your choices</h2><p>Email <SupportEmail /> to see, correct or delete your information.</p>
       <h2>Responsible for this site</h2><p><Fact id="operatorName" />, <Fact id="operatorCountry" />.</p>
     </Legal>

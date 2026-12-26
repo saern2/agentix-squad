@@ -1,13 +1,15 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { facts, launchBlockers, launchWithout, proof } from '../lib/facts.ts';
+import { facts, launchBlockers, launchWithout, liveWithout, paymentsOpen, proof } from '../lib/facts.ts';
 import { price, terms } from '../lib/offer.ts';
 
 /* Every open fact, empty slot and unfinished item is reported, and closing one removes exactly it. */
 const open = launchBlockers();
-const missing = Object.entries(facts).find(([, f]) => !f.value);
-if (missing) { missing[1].value = 'test'; assert.equal(launchBlockers().length, open.length - 1); missing[1].value = null; }
-if (!proof.projects.length && !launchWithout.projects) { launchWithout.projects = true; assert.equal(launchBlockers().length, open.length - 1); launchWithout.projects = false; }
+const known = facts.supportEmail.value; facts.supportEmail.value = null; assert.equal(launchBlockers().length, open.length + 1, 'an unknown fact stops the build'); facts.supportEmail.value = known;
+if (!proof.projects.length) { const was = launchWithout.projects; launchWithout.projects = false; const n = launchBlockers().length; launchWithout.projects = true; assert.equal(launchBlockers().length, n - 1); launchWithout.projects = was; }
+for (const id of liveWithout) assert(id in facts, `liveWithout names an unknown fact: ${id}`);
+/* Nothing about money may be missing once payments open. */
+if (paymentsOpen) for (const id of ['taxes', 'renewalReminder', 'processor']) assert(facts[id].value, `${id} is needed before payments open`);
 
 /* Price and guarantee are worded only in lib/offer.ts (the n8n payload keeps its historic label). */
 for (const dir of ['app', 'lib']) for (const file of fs.readdirSync(dir, { recursive: true }).filter((f) => /\.tsx?$/.test(f) && f !== 'offer.ts')) {

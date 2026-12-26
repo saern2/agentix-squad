@@ -1,9 +1,9 @@
 import Link from 'next/link';
 import { getSettings } from '@/lib/data';
 import { price } from '@/lib/offer';
-import { buildItems, hasProof } from '@/lib/facts';
+import { buildItems, hasProof, launchWithout } from '@/lib/facts';
 import { pageMeta, showProjects, siteUrl, staging } from '@/lib/site';
-import { Apply, Fact, Final, Head, JsonLd } from './_components/bits';
+import { Apply, Fact, Known, Final, Head, JsonLd } from './_components/bits';
 import { faqs } from './_components/content';
 import WeeklyForm from './_components/weekly-form';
 import { FaqList, FitLists, MemberStrip, Mentors, Mountain, Phases, Plans, Process, Projects, Review, Story, Testimonials, Week } from './_components/sections';
@@ -14,7 +14,7 @@ export const metadata = pageMeta('Learn AI with people who already climbed', 'A 
 
 export default async function Home() {
   const settings = await getSettings();
-  const show = (id: 'members' | 'projects' | 'mentors' | 'testimonials') => staging || hasProof(id);
+  const show = (id: 'members' | 'projects' | 'mentors' | 'testimonials') => hasProof(id) || (staging && !launchWithout[id]);
   return <>
     <JsonLd data={{ '@graph': [{ '@type': 'Organization', '@id': `${siteUrl}/#org`, name: 'Agentix Squad', url: siteUrl, logo: `${siteUrl}/images/agentix-network-logo-256.webp` }, { '@type': 'WebSite', name: 'Agentix Squad', url: siteUrl, inLanguage: 'en', publisher: { '@id': `${siteUrl}/#org` } }] }} />
 
@@ -57,7 +57,7 @@ export default async function Home() {
     <section className="m-section m-mist" id="learning">
       <Head title="Each phase ends with something finished." />
       <Phases />
-      <p className="m-after">Modules and tools: <Fact id="curriculum" />. <Link className="m-link" href="/program">See the full program</Link></p>
+      <p className="m-after"><Known id="curriculum">Modules and tools: <Fact id="curriculum" />. </Known><Link className="m-link" href="/program">See the full program</Link></p>
     </section>
 
     <section className="m-section m-split" id="week">
@@ -87,11 +87,10 @@ export default async function Home() {
       <FaqList items={faqs} />
     </section>
 
-    {(staging || buildItems.weeklyEmail.done) && (
+    {buildItems.weeklyEmail.done && (
       <section className="m-section m-split" id="not-ready">
         <Head title="Stay close for free.">One email a week: what members built, one useful workflow, and invites to open sessions.</Head>
         <div>
-          {!buildItems.weeklyEmail.done && <p className="m-slot"><strong>[HIDDEN]</strong> The sign-up below works. It stays off the live site until someone is ready to write and send the weekly email.</p>}
           <WeeklyForm />
         </div>
       </section>

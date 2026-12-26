@@ -1,4 +1,4 @@
-// Crawls a running STAGING build: BASE_URL=http://localhost:3100 npm run test:pages
+// Crawls a running build: BASE_URL=http://localhost:3100 npm run test:pages (add LIVE=1 for a production build)
 import assert from 'node:assert/strict';
 import { price, terms } from '../lib/offer.ts';
 const base = process.env.BASE_URL || 'http://localhost:3000', site = 'https://agentixsquad.com';
@@ -35,7 +35,7 @@ async function visit(path, index) {
 }
 const pages = Object.fromEntries(await Promise.all(sitemap.map(async (u) => { const p = u.slice(site.length) || '/'; return [p, await visit(p, true)]; })));
 pages['/apply'] = await visit('/apply', false);
-await visit('/projects', true); await visit('/login', false); await visit('/weekly', false); await visit('/set-password', false);
+await visit('/login', false); await visit('/weekly', false); await visit('/set-password', false);
 
 const must = { '/': ['billing', 'guarantee', 'cancellation', 'renewal', 'scholarship'], '/faq': ['billing', 'guarantee', 'cancellation', 'renewal', 'scholarship'], '/terms': ['billing', 'guarantee', 'cancellation', 'renewal', 'scholarship'], '/refund-policy': ['guarantee', 'cancellation', 'renewal'], '/scholarship': ['scholarship', 'scholarshipPromise', 'scholarshipLength'], '/apply': ['billing', 'guarantee', 'scholarship'] };
 for (const [p, keys] of Object.entries(must)) for (const k of keys) assert(pages[p].includes(terms[k]), `${p} is missing the exact ${k} wording`);
@@ -52,5 +52,9 @@ assert.match((await get('/apply?path=annual')).html, /Applying for: (<!-- -->)?<
 assert.match((await get('/apply?path=scholarship')).html, /Applying for: (<!-- -->)?<strong>Scholarship/);
 assert.equal((await get('/no-such-page')).status, 404);
 const robots = (await get('/robots.txt')).html; assert.match(robots, /Sitemap: https:\/\/agentixsquad\.com\/sitemap\.xml/); assert.doesNotMatch(robots, /Disallow: \/(\s|_next|images)/);
-assert.match((await get('/')).headers.get('x-robots-tag') || '', /noindex/, 'staging must not be indexed');
+const robotsTag = (await get('/')).headers.get('x-robots-tag') || '';
+if (process.env.LIVE) {
+  assert.doesNotMatch(robotsTag, /noindex/, 'the live site must be indexed');
+  for (const [p, t] of Object.entries(pages)) assert.doesNotMatch(t, /\[(VERIFY|PROOF COMING|DRAFT|HIDDEN)|\bfounder\b/i, `${p} shows a marker`);
+} else assert.match(robotsTag, /noindex/, 'staging must not be indexed');
 console.log(`Passed: ${ids.size} pages, ${links.size} internal links, titles, canonicals, headings, schema, trust wording, preselection.`);

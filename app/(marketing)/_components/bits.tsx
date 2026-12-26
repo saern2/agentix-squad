@@ -1,10 +1,15 @@
 import Link from 'next/link';
 import { fact, staging } from '@/lib/site';
-import { facts, hasProof, proofLabels, type FactId, type ProofId } from '@/lib/facts';
+import { facts, hasProof, launchWithout, proofLabels, type FactId, type ProofId } from '@/lib/facts';
 
 /** A confirmed fact, or a clearly marked gap in staging. */
 export function Fact({ id }: { id: FactId }) {
   return facts[id].value ? <>{fact(id)}</> : <mark className="m-verify">{fact(id)}</mark>;
+}
+
+/** Renders its children only when the fact inside them is known, so a page never shows a gap. */
+export function Known({ id, children }: { id: FactId; children: React.ReactNode }) {
+  return facts[id].value ? <>{children}</> : null;
 }
 
 /** The support address as a link, once confirmed. */
@@ -15,7 +20,7 @@ export function SupportEmail() {
 
 /** Stands where proof will go. Staging only; production shows nothing. */
 export function ProofComing({ id }: { id: ProofId }) {
-  if (!staging || hasProof(id)) return null;
+  if (!staging || hasProof(id) || launchWithout[id]) return null;
   return <p className="m-slot"><strong>[PROOF COMING]</strong> {proofLabels[id]}. Hidden on the live site until real material is added.</p>;
 }
 

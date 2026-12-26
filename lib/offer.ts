@@ -16,5 +16,8 @@ export const terms = {
   scholarshipPromise: 'You are never asked for a testimonial or to recruit anyone, and what you tell us about your situation stays confidential.',
 } as const;
 
+/** Shown while `paymentsOpen` in lib/facts.ts is false. */
+export const notCharging = 'We are not taking payments yet. If you are approved for the annual plan, we email you when payment opens, with the full terms, and you decide then.';
+
 /** Phase 4: label of the separate, unticked consent box at checkout. */
 export const checkoutConsent = `I agree to ${price}, renewing each year until I cancel, under the Terms and Refund Policy linked here.`;

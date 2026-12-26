@@ -29,7 +29,7 @@ export default async function ApplyPage({ searchParams }: { searchParams: Promis
       </div>
       {/* eslint-disable-next-line react-hooks/purity -- rendered per request; the time is what is being signed */}
       <ApplyForm initialPath={path === 'annual' ? 'paid' : path === 'scholarship' ? 'scholarship' : ''} started={sign('apply-start', String(Date.now()))}
-        weeklyOpen={staging || buildItems.weeklyEmail.done} emailReady={!!emailProvider()} contact={facts.supportEmail.value ?? ''}
+        weeklyOpen={buildItems.weeklyEmail.done} emailReady={!!emailProvider()} contact={facts.supportEmail.value ?? ''}
         terms={{ paid: `${terms.billing} ${terms.guarantee} ${terms.renewal} ${terms.cancellation}`, scholarship: `${terms.scholarship} ${terms.scholarshipLength} ${terms.scholarshipPromise}` }} />
     </section>
   );

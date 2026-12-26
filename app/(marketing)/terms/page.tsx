@@ -1,7 +1,8 @@
 import Link from 'next/link';
-import { Fact } from '../_components/bits';
+import { Fact, Known } from '../_components/bits';
 import Legal from '../_components/legal';
-import { terms } from '@/lib/offer';
+import { notCharging, terms } from '@/lib/offer';
+import { paymentsOpen } from '@/lib/facts';
 import { pageMeta } from '@/lib/site';
 
 export const metadata = pageMeta('Terms of membership', 'Price, renewal, cancellation, refunds, conduct and content rules for Agentix Squad members.', '/terms');
@@ -9,10 +10,10 @@ export const metadata = pageMeta('Terms of membership', 'Price, renewal, cancell
 export default function Terms() {
   return (
     <Legal name="Terms" path="/terms" title="Terms of" em="membership." intro="The agreement between you and the operator of Agentix Squad.">
-      <h2>Who we are</h2><p>Agentix Squad is operated by <Fact id="operatorName" />, <Fact id="operatorCountry" />. Address: <Fact id="postalAddress" />. Contact: <Fact id="supportEmail" />.</p>
+      <h2>Who we are</h2><p>Agentix Squad is operated by <Fact id="operatorName" />, <Fact id="operatorCountry" />.<Known id="postalAddress"> Address: <Fact id="postalAddress" />.</Known> Contact: <Fact id="supportEmail" />.</p>
       <h2>Applying</h2><p>Applying is free and does not guarantee a place. A person reviews each application and replies within <Fact id="reviewTime" />.</p>
-      <h2>Price</h2><p>{terms.billing}</p><p>Taxes and fees: <Fact id="taxes" />. Payment is taken on a checkout page hosted by <Fact id="processor" />; we never receive your card details.</p>
-      <h2>Renewal</h2><p>{terms.renewal}</p><p>Reminder: <Fact id="renewalReminder" />.</p>
+      <h2>Price</h2><p>{terms.billing}</p>{!paymentsOpen && <p>{notCharging}</p>}<Known id="processor"><p>Taxes and fees: <Fact id="taxes" />. Payment is taken on a checkout page hosted by <Fact id="processor" />; we never receive your card details.</p></Known>
+      <h2>Renewal</h2><p>{terms.renewal}</p><Known id="renewalReminder"><p>Reminder: <Fact id="renewalReminder" />.</p></Known>
       <h2>Cancellation</h2><p>{terms.cancellation}</p>
       <h2>Refunds</h2><p>{terms.guarantee} See the <Link href="/refund-policy">refund policy</Link>.</p>
       <h2>Scholarships</h2><p>{terms.scholarship} {terms.scholarshipLength} See the <Link href="/scholarship#terms">scholarship terms</Link>.</p>

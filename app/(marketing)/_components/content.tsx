@@ -1,5 +1,6 @@
-import { price, terms } from '@/lib/offer';
-import { Fact } from './bits';
+import { notCharging, price, terms } from '@/lib/offer';
+import { isKnown, paymentsOpen } from '@/lib/facts';
+import { Fact, Known } from './bits';
 
 export const levels = [
   { name: 'The Peak', who: 'Experts who have done it', gives: 'The shortcut, the honest review, the warning before a wrong turn.', gets: 'People who act on advice, fresh builds to look at, and a name for helping others up.' },
@@ -8,10 +9,10 @@ export const levels = [
 ];
 
 export const week: { what: string; detail: string; when: React.ReactNode }[] = [
-  { what: 'Live session', detail: 'Training or time with an expert, working on something real.', when: <Fact id="sessionCadence" /> },
-  { what: 'Project feedback', detail: 'Post what you are building and have it reviewed.', when: <Fact id="feedbackTime" /> },
+  { what: 'Live session', detail: 'Training or time with an expert, working on something real.', when: isKnown('sessionCadence') && <Fact id="sessionCadence" /> },
+  { what: 'Project feedback', detail: 'Post what you are building and have it reviewed.', when: isKnown('feedbackTime') && <Fact id="feedbackTime" /> },
   { what: 'WhatsApp community', detail: 'Ask when you are stuck. Answer when you are not.', when: 'Any day' },
-  { what: 'Showcase', detail: 'Members show what they made, how it works and what they would change.', when: <Fact id="showcaseCadence" /> },
+  { what: 'Showcase', detail: 'Members show what they made, how it works and what they would change.', when: isKnown('showcaseCadence') && <Fact id="showcaseCadence" /> },
 ];
 
 export const phases = [
@@ -22,15 +23,15 @@ export const phases = [
 
 export type Faq = { id: string; q: string; a: React.ReactNode };
 export const faqs: Faq[] = [
-  { id: 'cost', q: 'What does it cost, and when do I pay?', a: <><p>{terms.billing}</p><p>Taxes and fees: <Fact id="taxes" />.</p></> },
+  { id: 'cost', q: 'What does it cost, and when do I pay?', a: <><p>{terms.billing}</p>{!paymentsOpen && <p>{notCharging}</p>}<Known id="taxes"><p>Taxes and fees: <Fact id="taxes" />.</p></Known></> },
   { id: 'renewal', q: 'Does it renew?', a: <p>{terms.renewal}</p> },
   { id: 'refund', q: 'What if it is not for me?', a: <><p>{terms.guarantee}</p><p>{terms.cancellation}</p></> },
-  { id: 'time', q: 'How much time does it take?', a: <p>Plan for <Fact id="hoursPerWeek" />. The trade is time for time: people with no hours to give get little out of it.</p> },
+  { id: 'time', q: 'How much time does it take?', a: <p><Known id="hoursPerWeek">Plan for <Fact id="hoursPerWeek" />. </Known>Some time every week. The application asks how many hours you have. The trade is time for time: people with no hours to give get little out of it.</p> },
   { id: 'level', q: 'Do I need to know AI already?', a: <p>No. Members range from beginners to experts, and the mix is the point. Tell us where you are starting from when you apply.</p> },
-  { id: 'language', q: 'Which language and timezone?', a: <p>Everything runs in English and members can join from any country. Live sessions: <Fact id="sessionCadence" />.</p> },
+  { id: 'language', q: 'Which language and timezone?', a: <p>Everything runs in English and members can join from any country.<Known id="sessionCadence"> Live sessions: <Fact id="sessionCadence" />.</Known></p> },
   { id: 'scholarship', q: 'How does the scholarship work?', a: <><p>{terms.scholarship}</p><p>It covers <Fact id="scholarshipCoverage" />. {terms.scholarshipLength}</p></> },
   { id: 'decision', q: 'When will I hear back?', a: <p>A person reads your application and replies by email within <Fact id="reviewTime" />, whatever the decision.</p> },
-  { id: 'after', q: 'What happens after I am approved?', a: <p>On the annual plan you receive a payment link with the full terms before any card details. On a scholarship you receive the scholarship terms to accept. Then the member area and your courses open.</p> },
+  { id: 'after', q: 'What happens after I am approved?', a: <p>{paymentsOpen ? 'On the annual plan you receive a payment link with the full terms before any card details.' : notCharging} On a scholarship you receive the scholarship terms to accept, and then the member area and your courses open.</p> },
   { id: 'jobs', q: 'Will this get me a job or clients?', a: <p>We do not promise that. You leave with work you can show and explain, and people who have seen you do it.</p> },
 ];
 

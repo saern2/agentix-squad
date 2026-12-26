@@ -1,6 +1,6 @@
 import Link from 'next/link';
-import { terms } from '@/lib/offer';
-import { hasProof, proof } from '@/lib/facts';
+import { notCharging, terms } from '@/lib/offer';
+import { hasProof, proof, paymentsOpen } from '@/lib/facts';
 import { Apply, Fact, ProofComing } from './bits';
 import { levels, phases, planCards, week, type Faq } from './content';
 
@@ -76,7 +76,7 @@ export function Story() {
 }
 
 export function Week() {
-  return <dl className="m-week">{week.map((w) => <div key={w.what}><dt>{w.what}</dt><dd>{w.detail}</dd><dd className="m-when">{w.when}</dd></div>)}</dl>;
+  return <dl className="m-week">{week.map((w) => <div key={w.what}><dt>{w.what}</dt><dd>{w.detail}</dd>{w.when && <dd className="m-when">{w.when}</dd>}</div>)}</dl>;
 }
 
 export function Phases() {
@@ -126,6 +126,7 @@ export function Plans() {
         <p className="m-price">{planCards.annual.price}</p>
         <ul>{planCards.annual.includes.map((x) => <li key={x}>{x}</li>)}</ul>
         <p className="m-terms">{terms.billing} {terms.guarantee} {terms.cancellation}</p>
+        {!paymentsOpen && <p className="m-terms">{notCharging}</p>}
         <Apply path="annual">Apply for the annual plan</Apply>
       </article>
       <article>
@@ -144,7 +145,7 @@ export function Process() {
     <ol className="m-process">
       <li><h3>Apply</h3><p>Four short steps, about four minutes. No account and no payment.</p></li>
       <li><h3>A person reads it</h3><p>You get a reply by email within <Fact id="reviewTime" />.</p></li>
-      <li><h3>Join</h3><p>Annual members pay after approval. Scholars accept the scholarship terms. Then your member area opens.</p></li>
+      <li><h3>Join</h3><p>{paymentsOpen ? 'Annual members pay after approval.' : 'Annual members hear from us when payment opens.'} Scholars accept the scholarship terms and their member area opens.</p></li>
     </ol>
   );
 }

@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { facts, hasProof, type FactId } from './facts';
+import { facts, hasProof, launchWithout, type FactId } from './facts';
 
 export const siteUrl = 'https://agentixsquad.com';
 /** Baked in at build time by next.config.ts. Anything that is not explicitly staging counts as production. */
@@ -16,7 +16,7 @@ export function fact(id: FactId): string {
 }
 
 /** Projects is public only when it has something to show (staging shows the empty slot). */
-export const showProjects = staging || hasProof('projects');
+export const showProjects = hasProof('projects') || (staging && !launchWithout.projects);
 
 /** Indexable pages. This list drives the sitemap; `updated` is when the content last changed. */
 export const pages = [
