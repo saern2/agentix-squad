@@ -2,14 +2,16 @@ import type { RowDataPacket } from 'mysql2/promise';
 import { ensureSchemaOnce, pool } from '@/lib/database';
 import { adminConfigurationNote, authConfigured } from '@/lib/admin-session';
 import { memberAuthConfigured } from '@/lib/member-session';
+import { isAdmin } from '@/lib/data';
 import { isLmsOpen } from '@/lib/site-settings';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
 /**
- * GET /api/health — deployment self-check. No secrets: only which pieces are
- * configured, whether the database answers, and which tables are missing.
+ * GET /api/health — deployment self-check. Anyone sees only whether the site and
+ * database are up. Configuration detail is for a signed-in administrator; when the
+ * site is unhealthy the same detail is written to the server log.
  */
 export async function GET() {
   const schema = await ensureSchemaOnce();
@@ -31,6 +33,9 @@ export async function GET() {
     : !ok && /ECONNREFUSED|ETIMEDOUT|ENOTFOUND|EAI_AGAIN/i.test(detail) ? 'The database host is unreachable: check MYSQL_HOST and MYSQL_PORT.'
     : !ok && /Unknown database/i.test(detail) ? 'MYSQL_DATABASE must be the full name including the account prefix.'
     : undefined;
+  const init = { status: ok ? 200 : 503, headers: { 'Cache-Control': 'no-store' } };
+  if (!ok) console.error('Health check failed:', detail || `missing tables: ${missing.join(', ')}`, hint || '');
+  if (!await isAdmin()) return Response.json({ ok, database }, init);
   return Response.json({
     ok,
     database,
@@ -44,5 +49,5 @@ export async function GET() {
     memberAreaOpen: await isLmsOpen(),
     webhookConfigured: !!process.env.N8N_WEBHOOK_URL,
     appUrl: process.env.APP_URL || null,
-  }, { status: ok ? 200 : 503, headers: { 'Cache-Control': 'no-store' } });
+  }, init);
 }

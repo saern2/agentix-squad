@@ -1,4 +1,5 @@
 import mysql, { type Pool, type RowDataPacket, type ResultSetHeader } from 'mysql2/promise';
+import { createHash } from 'node:crypto';
 import { mysqlConfig } from './mysql-config.mjs';
 const state = globalThis as typeof globalThis & { agentixPool?: Pool; agentixSchema?: Promise<SchemaStatus> };
 export function pool() {
@@ -51,6 +52,9 @@ export function ensureSchemaOnce(): Promise<SchemaStatus> {
   })();
   return state.agentixSchema;
 }
+
+/** Throttle key for one member email. Every route that checks a member password must share it. */
+export const memberAttemptKey = (email: string) => 'member:' + createHash('sha256').update(email).digest('hex').slice(0, 40);
 
 /**
  * Persistent login throttle shared by all app instances; forged IP headers cannot bypass it.

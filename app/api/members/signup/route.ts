@@ -2,7 +2,7 @@ import { cookies } from 'next/headers';
 import { z } from 'zod';
 import { sameOrigin } from '@/lib/data';
 import { readJson, noStore } from '@/lib/request';
-import { ensureSchemaOnce } from '@/lib/database';
+import { allowLoginAttempt, ensureSchemaOnce, memberAttemptKey } from '@/lib/database';
 import { phoneSchema } from '@/lib/application';
 import { createMember, memberByEmail, publicMember, updateMemberContact } from '@/lib/members';
 import { checkPassword, createMemberSession, hashPassword, memberAuthConfigured, memberCookieOptions, MEMBER_COOKIE } from '@/lib/member-session';
@@ -33,6 +33,8 @@ export async function POST(request: Request) {
     await ensureSchemaOnce();
     const existing = await memberByEmail(d.email);
     if (existing) {
+      // This branch checks a password, so it counts against the same limit as /api/members/login.
+      if (!await allowLoginAttempt(Date.now(), memberAttemptKey(d.email), 10)) return Response.json({ error: 'Too many attempts. Try again in 15 minutes.' }, { status: 429, headers: { 'Retry-After': '900' } });
       if (!await checkPassword(d.password, existing.password_hash)) return Response.json({ error: 'There is already an account with this email, but that password is wrong. Sign in with your existing password.' }, { status: 409 });
       if (existing.status === 'blocked') return Response.json({ error: 'This account is paused. Please contact the Agentix team.' }, { status: 403 });
       if ((d.phone && d.phone !== existing.phone) || (d.country && d.country !== existing.country)) await updateMemberContact(existing.id, d.phone || existing.phone, d.country || existing.country);
