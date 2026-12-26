@@ -6,6 +6,7 @@ import { pageMeta, showProjects, siteUrl, staging } from '@/lib/site';
 import Ascent from './_components/ascent';
 import { Apply, Fact, Head, JsonLd } from './_components/bits';
 import { faqs } from './_components/content';
+import WeeklyForm from './_components/weekly-form';
 import { FaqList, FitLists, MemberStrip, Mentors, Mountain, Phases, Plans, Process, Projects, Story, Testimonials, Week } from './_components/sections';
 
 /** Prerendered, then refreshed at most once a minute or as soon as the admin saves a new headline. */
@@ -80,13 +81,14 @@ export default async function Home() {
     {(staging || buildItems.weeklyEmail.done) && (
       <section className="m-section" id="not-ready">
         <Head numbered eyebrow="Not ready yet" title="Stay close" em="for free.">One email a week: what members built, one useful workflow, and invites to open sessions.</Head>
-        <p className="m-slot"><strong>[PHASE 3]</strong> The email sign-up goes here once there is something behind it. Hidden on the live site until then.</p>
+        {!buildItems.weeklyEmail.done && <p className="m-slot"><strong>[HIDDEN]</strong> The sign-up below works. It stays off the live site until someone is ready to write and send the weekly email.</p>}
+        <WeeklyForm />
       </section>
     )}
 
     <section className="m-section m-final" id="apply">
       <h2>Tell us where you are <em>on the mountain.</em></h2>
-      <p className="m-lead">Three questions, about two minutes. A person replies within <Fact id="reviewTime" />.</p>
+      <p className="m-lead">Four short steps, about four minutes. A person replies within <Fact id="reviewTime" />.</p>
       <Apply />
     </section>
   </>;

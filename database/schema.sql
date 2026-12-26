@@ -67,3 +67,49 @@ CREATE TABLE IF NOT EXISTS media (
  bytes MEDIUMBLOB NOT NULL,
  created_at BIGINT NOT NULL
 ) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+CREATE TABLE IF NOT EXISTS email_links (
+ token_hash CHAR(64) PRIMARY KEY,
+ kind VARCHAR(24) NOT NULL,
+ subject VARCHAR(254) NOT NULL,
+ data MEDIUMTEXT NULL,
+ created_at BIGINT NOT NULL,
+ expires_at BIGINT NOT NULL,
+ used_at BIGINT NULL,
+ INDEX idx_email_links_expiry (expires_at)
+) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+CREATE TABLE IF NOT EXISTS emails (
+ id CHAR(36) PRIMARY KEY,
+ kind VARCHAR(32) NOT NULL,
+ recipient VARCHAR(254) NOT NULL,
+ application_id CHAR(36) NULL,
+ status VARCHAR(16) NOT NULL,
+ error VARCHAR(300) NOT NULL DEFAULT '',
+ created_at BIGINT NOT NULL,
+ INDEX idx_emails_created (created_at),
+ INDEX idx_emails_application (application_id, created_at)
+) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+CREATE TABLE IF NOT EXISTS subscribers (
+ id CHAR(36) PRIMARY KEY,
+ email VARCHAR(254) NOT NULL UNIQUE,
+ goal VARCHAR(24) NOT NULL DEFAULT '',
+ level VARCHAR(24) NOT NULL DEFAULT '',
+ status VARCHAR(16) NOT NULL DEFAULT 'pending',
+ created_at BIGINT NOT NULL,
+ confirmed_at BIGINT NULL,
+ INDEX idx_subscribers_status (status, created_at)
+) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+CREATE TABLE IF NOT EXISTS audit_log (
+ id BIGINT AUTO_INCREMENT PRIMARY KEY,
+ at BIGINT NOT NULL,
+ action VARCHAR(48) NOT NULL,
+ target VARCHAR(64) NOT NULL DEFAULT '',
+ detail VARCHAR(300) NOT NULL DEFAULT '',
+ INDEX idx_audit_at (at)
+) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+CREATE TABLE IF NOT EXISTS event_counts (
+ day CHAR(10) NOT NULL,
+ name VARCHAR(32) NOT NULL,
+ detail VARCHAR(48) NOT NULL DEFAULT '',
+ n INT NOT NULL DEFAULT 0,
+ PRIMARY KEY (day, name, detail)
+) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;

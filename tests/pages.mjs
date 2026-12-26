@@ -35,7 +35,7 @@ async function visit(path, index) {
 }
 const pages = Object.fromEntries(await Promise.all(sitemap.map(async (u) => { const p = u.slice(site.length) || '/'; return [p, await visit(p, true)]; })));
 pages['/apply'] = await visit('/apply', false);
-await visit('/projects', true); await visit('/login', false);
+await visit('/projects', true); await visit('/login', false); await visit('/weekly', false); await visit('/set-password', false);
 
 const must = { '/': ['billing', 'guarantee', 'cancellation', 'renewal', 'scholarship'], '/faq': ['billing', 'guarantee', 'cancellation', 'renewal', 'scholarship'], '/terms': ['billing', 'guarantee', 'cancellation', 'renewal', 'scholarship'], '/refund-policy': ['guarantee', 'cancellation', 'renewal'], '/scholarship': ['scholarship', 'scholarshipPromise', 'scholarshipLength'], '/apply': ['billing', 'guarantee', 'scholarship'] };
 for (const [p, keys] of Object.entries(must)) for (const k of keys) assert(pages[p].includes(terms[k]), `${p} is missing the exact ${k} wording`);

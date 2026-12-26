@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import Menu from './menu';
-import { Fact } from './bits';
+import Visit from './visit';
+import { Fact, SupportEmail } from './bits';
 import { claimsUpdated, showProjects, staging } from '@/lib/site';
 import '../marketing.css';
 
@@ -22,6 +23,7 @@ export default function Chrome({ children }: { children: React.ReactNode }) {
   return (
     <div className="m">
       <a href="#main" className="skip">Skip to content</a>
+      <Visit />
       {staging && <aside className="m-staging" aria-label="Staging notice">Staging. Marked items are unconfirmed and block launch.</aside>}
       <header className="m-header"><div className="m-header-in"><Brand /><Menu links={nav} /><Link className="m-button m-button-small" href="/apply">Apply</Link></div></header>
       <main id="main" tabIndex={-1}>{children}</main>
@@ -30,7 +32,7 @@ export default function Chrome({ children }: { children: React.ReactNode }) {
           <div>
             <Brand small />
             <p>Operated by <Fact id="operatorName" />, <Fact id="operatorCountry" />.</p>
-            <p>Contact: <Fact id="supportEmail" /></p>
+            <p>Contact: <SupportEmail /></p>
           </div>
           <nav aria-label="Site">
             <Link href="/program">Program</Link>{showProjects && <Link href="/projects">Projects</Link>}<Link href="/scholarship">Scholarship</Link><Link href="/faq">FAQ</Link><Link href="/about">About</Link>

@@ -28,7 +28,7 @@ export const faqs: Faq[] = [
   { id: 'time', q: 'How much time does it take?', a: <p>Plan for <Fact id="hoursPerWeek" />. The trade is time for time: people with no hours to give get little out of it.</p> },
   { id: 'level', q: 'Do I need to know AI already?', a: <p>No. Members range from beginners to experts, and the mix is the point. Tell us where you are starting from when you apply.</p> },
   { id: 'language', q: 'Which language and timezone?', a: <p>Everything runs in English and members can join from any country. Live sessions: <Fact id="sessionCadence" />.</p> },
-  { id: 'scholarship', q: 'How does the scholarship work?', a: <><p>{terms.scholarship}</p><p>Coverage: <Fact id="scholarshipCoverage" />. {terms.scholarshipLength}</p></> },
+  { id: 'scholarship', q: 'How does the scholarship work?', a: <><p>{terms.scholarship}</p><p>It covers <Fact id="scholarshipCoverage" />. {terms.scholarshipLength}</p></> },
   { id: 'decision', q: 'When will I hear back?', a: <p>A person reads your application and replies by email within <Fact id="reviewTime" />, whatever the decision.</p> },
   { id: 'after', q: 'What happens after I am approved?', a: <p>On the annual plan you receive a payment link with the full terms before any card details. On a scholarship you receive the scholarship terms to accept. Then the member area and your courses open.</p> },
   { id: 'jobs', q: 'Will this get me a job or clients?', a: <p>We do not promise that. You leave with work you can show and explain, and people who have seen you do it.</p> },

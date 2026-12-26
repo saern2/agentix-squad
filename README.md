@@ -5,9 +5,10 @@ Agentix Squad's website for **Hostinger Node.js Web App + MySQL**.
 | What | Where |
 |---|---|
 | Public pages | `/`, `/program`, `/projects`, `/scholarship`, `/about`, `/faq`, `/terms`, `/privacy`, `/refund-policy` |
-| Three-question application (question 1 creates the member account) | `/apply` |
+| Four-step application, no account needed | `/apply` |
 | Application → your MySQL copy **and** n8n → Google Sheet + email | `/api/applications`, `n8n/agentix-applications-workflow.json` |
-| Member area: sign up, sign in, courses | `/login`, `/learn` |
+| Emails to applicants and members | `lib/email-templates.ts`, `n8n/agentix-emails-workflow.json` |
+| Member area: sign in, new password, courses | `/login`, `/set-password`, `/learn` |
 | Admin: applications, member approvals, courses, access | `/admin` (sign in at `/admin/login`) |
 
 ## Deploy on Hostinger
@@ -34,7 +35,9 @@ and run `ALTER TABLE applications ADD COLUMN story TEXT NULL AFTER experience;` 
 | ADMIN_PASSWORD_HASH | Output of `npm run admin:password` |
 | SESSION_SECRET | Output of `npm run admin:password` (also signs member sessions) |
 | N8N_WEBHOOK_URL | Production URL of the n8n Webhook node (see below) |
-| N8N_WEBHOOK_SECRET | Optional. Same value as in the workflow's "Check secret" node |
+| N8N_WEBHOOK_SECRET | Long random text, the same in both n8n workflows. Required for emails |
+| N8N_EMAIL_WEBHOOK_URL | Production URL of the emails workflow (see below) |
+| RESEND_API_KEY / EMAIL_FROM | Instead of the emails workflow: send through Resend, e.g. `Agentix Squad <hello@agentixsquad.com>` |
 | APPLICATIONS_SHEET_URL | Optional. Link to the Google Sheet, shown in the admin panel |
 
 On your computer:
@@ -54,8 +57,8 @@ session secret. Put them into Hostinger environment variables, never GitHub.
    `Submitted | Name | Email | Phone | Country | Pathway | Experience | Story | Submission ID | Source`
 3. **Google Sheets** node: pick your Google credential, the spreadsheet and the tab.
 4. **Email me** node: pick your Gmail credential and set *To* to your address.
-   Optionally enable **Thank the applicant** for an automatic reply to the applicant.
-5. Optional: in **Check secret** replace `change-me` with a long random string and set the
+   Keep **Thank the applicant** switched off: the website now sends that email itself.
+5. In **Check secret** replace `change-me` with a long random string and set the
    same value as `N8N_WEBHOOK_SECRET` on Hostinger.
 6. **Activate** the workflow, open the **Webhook** node, copy the **Production URL** into
    `N8N_WEBHOOK_URL` on Hostinger and redeploy.
@@ -65,12 +68,25 @@ secret, drops junk, appends the Google Sheet row, replies OK, then emails you a 
 summary with *Reply-To* set to the applicant. If n8n is down, the application is still in
 MySQL and visible in `/admin`.
 
-## Member area and courses
+## Emails to applicants and members
 
-- Question 1 of the application creates the member account (name, email, phone, country,
-  password); questions 2 and 3 are the answers. Everyone who applies therefore appears in
-  `/admin → Members` with their application inline. Accounts created at `/login` without
-  applying show as "Signed up only". Approve to open the course area.
+The site emails applicants a confirmation, the decision, links to save an application or
+choose a password. Pick **one** way to send them. With neither, applications still arrive but
+nobody is emailed and decisions cannot be sent.
+
+- **n8n and Gmail:** import `n8n/agentix-emails-workflow.json` and follow the note inside it.
+  Set `N8N_EMAIL_WEBHOOK_URL` and `N8N_WEBHOOK_SECRET` on Hostinger, then redeploy.
+- **Resend:** verify your domain at Resend, set `RESEND_API_KEY` and `EMAIL_FROM`, then
+  redeploy. If both are set, Resend is used.
+
+`/admin → Activity` shows which one is connected and whether each email was accepted.
+
+## Applications, members and courses
+
+- Applying does not create an account. Accepting a **scholarship** opens one and emails a
+  private link to accept the terms and choose a password. For the **annual plan**, accept,
+  receive the payment, then choose **Payment received, open account**. Checkout is Phase 4.
+- Applications and accounts from before this change keep working.
 - `/admin → Courses`: add a course with a title, short description, thumbnail (any image; it
   is resized in the browser before upload, or paste an image URL) and its Google Drive link.
   Prefer sharing the Drive folder with each member's Google email: a folder shared as
@@ -128,5 +144,7 @@ BASE_URL=http://localhost:3000 npm run test:pages
 - [Deploy a Node.js web app](https://www.hostinger.com/support/how-to-deploy-a-nodejs-website-in-hostinger/)
 - [Connect Hostinger MySQL](https://www.hostinger.com/support/connecting-a-hostinger-mysql-database-to-a-node-js-application/)
 - [Configure environment variables](https://www.hostinger.com/support/how-to-add-environment-variables-during-node-js-application-deployment/)
+
+`npm run test:funnel` checks the whole path on a local server (see the top of the file).
 
 Never upload `.env`, database dumps, session secrets, or real application records to GitHub.

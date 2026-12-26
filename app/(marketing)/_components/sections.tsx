@@ -112,7 +112,7 @@ export function Plans() {
 export function Process() {
   return (
     <ol className="m-process">
-      <li><h3>Apply</h3><p>Three questions, about two minutes. Applying is free.</p></li>
+      <li><h3>Apply</h3><p>Four short steps, about four minutes. No account and no payment.</p></li>
       <li><h3>A person reads it</h3><p>You get a reply by email within <Fact id="reviewTime" />.</p></li>
       <li><h3>Join</h3><p>Annual members pay after approval. Scholars accept the scholarship terms. Then your member area opens.</p></li>
     </ol>

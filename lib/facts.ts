@@ -10,13 +10,13 @@ type Fact = { value: string | null; label: string };
 const unknown = (label: string): Fact => ({ value: null, label });
 
 export const facts = {
-  operatorName: unknown('operator legal name'),
+  operatorName: { value: 'Samiullah', label: 'operator legal name' },
   operatorCountry: unknown('operator country'),
   postalAddress: unknown('postal address for legal notices and email'),
-  supportEmail: unknown('support email'),
+  supportEmail: { value: 'samiautomates@gmail.com', label: 'support email' },
   founderName: unknown('founder name as it should appear publicly'),
   storySites: unknown('names of the two sites and the years, checked by the founder'),
-  reviewTime: unknown('review time, e.g. 2 business days'),
+  reviewTime: { value: '24 to 48 hours', label: 'review time' },
   sessionCadence: unknown('live session day, time and timezone'),
   feedbackTime: unknown('how soon project feedback arrives'),
   showcaseCadence: unknown('how often members demo their work'),
@@ -26,7 +26,7 @@ export const facts = {
   taxes: unknown('whether taxes and fees are included or added at checkout'),
   renewalReminder: unknown('days before renewal the reminder is sent'),
   processor: unknown('payment processor'),
-  scholarshipCoverage: unknown('scholarship coverage, full or partial'),
+  scholarshipCoverage: { value: 'the full price of membership', label: 'scholarship coverage' },
   retention: unknown('how long rejected applications and inactive accounts are kept'),
   governingLaw: unknown('governing law and jurisdiction'),
 } satisfies Record<string, Fact>;
@@ -59,8 +59,8 @@ export const hasProof = (id: ProofId) => { const p = proof[id]; return Array.isA
 
 /* ------------------------------------------------- work the published copy depends on */
 export const buildItems = {
-  weeklyEmail: { done: false, label: 'Phase 3: weekly email sign-up form' },
-  application: { done: false, label: 'Phase 3: application without a password, confirmation and decision emails' },
+  weeklyEmail: { done: false, label: 'Weekly email: someone to write it, a way to send it with one-click unsubscribe, and a postal address (the sign-up form is built)' },
+  application: { done: true, label: 'Application without a password, confirmation and decision emails' },
   checkout: { done: false, label: 'Phase 4: hosted checkout, renewal reminder and self-serve cancellation (the terms promise them)' },
   legalReview: { done: false, label: 'Terms, privacy, refund and scholarship wording reviewed by counsel' },
 };

@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { isAdmin, sameOrigin } from '@/lib/data';
 import { readJson, noStore } from '@/lib/request';
+import { audit } from '@/lib/audit';
 import { courseById, createCourse, deleteCourse, listAccess, listCourses, updateCourse } from '@/lib/members';
 
 export const runtime = 'nodejs';
@@ -31,6 +32,7 @@ export async function POST(request: Request) {
   if (!parsed.success) return Response.json({ error: parsed.error.issues[0]?.message || 'Please check the course details.' }, { status: 400 });
   try {
     const id = await createCourse({ ...parsed.data, is_published: parsed.data.is_published ? 1 : 0 });
+    await audit('course.added', id, parsed.data.title);
     return Response.json({ id }, { status: 201, ...noStore });
   } catch (error) { console.error(error); return Response.json({ error: 'The course could not be saved. Please retry.' }, { status: 503 }); }
 }
@@ -45,6 +47,7 @@ export async function PATCH(request: Request) {
   try {
     if (!await courseById(id)) return Response.json({ error: 'Course not found.' }, { status: 404 });
     await updateCourse(id, { ...course, is_published: course.is_published ? 1 : 0 });
+    await audit('course.edited', id, course.title);
     return Response.json({ ok: true }, noStore);
   } catch (error) { console.error(error); return Response.json({ error: 'The course could not be saved. Please retry.' }, { status: 503 }); }
 }
@@ -57,6 +60,7 @@ export async function DELETE(request: Request) {
   if (!parsed.success) return Response.json({ error: 'Invalid course.' }, { status: 400 });
   try {
     if (!await deleteCourse(parsed.data.id)) return Response.json({ error: 'Course not found.' }, { status: 404 });
+    await audit('course.deleted', parsed.data.id);
     return Response.json({ ok: true }, noStore);
   } catch (error) { console.error(error); return Response.json({ error: 'The course could not be deleted. Please retry.' }, { status: 503 }); }
 }

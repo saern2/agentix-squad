@@ -10,6 +10,11 @@ export async function register() {
     const { ensureSchemaOnce } = await import('./lib/database');
     const status = await ensureSchemaOnce();
     console.log(status.ok ? 'Database schema verified at start-up.' : `Database schema check failed at start-up: ${status.error}`);
+    if (status.ok) {
+      const { tidy } = await import('./lib/housekeeping');
+      await tidy();
+      setInterval(() => void tidy(), 86_400_000).unref();
+    }
   } catch (error) {
     console.error('Database schema check could not run:', error instanceof Error ? error.message : error);
   }

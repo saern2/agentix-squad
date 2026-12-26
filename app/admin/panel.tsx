@@ -7,7 +7,9 @@ import { Textarea } from '@/components/ui/textarea';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Notice } from '../member-shell';
-import { pathwayLabel, statuses, statusLabels } from '@/lib/application';
+import { openStatuses, pathwayLabel, referenceOf, statuses, statusLabels } from '@/lib/application';
+import { ApplicationAnswers, DecisionBox, type Details } from './review';
+import { Activity, Security } from './activity';
 import { resizeImage } from '@/lib/resize-image';
 
 /* ------------------------------------------------------------------ shared */
@@ -21,8 +23,8 @@ const msg = (e: unknown, fallback: string) => (e instanceof Error ? e.message : 
 const when = (t: number | null) => (t ? new Date(Number(t)).toLocaleDateString() : '—');
 
 /* ------------------------------------------------------------------ applications (review) */
-type Application = { id: string; name: string; email: string; phone: string; country: string; pathway: string; experience: string; story: string | null; scholarship_reason: string; motivation: string; goals: string; example: string; contribution: string; commitment: string; role: string; status: string; notes: string; created_at: number; selection_email_sent_at: number | null };
-type ApplicationsData = { applications: Application[]; counts: { total: number; pending: number }; settings: { headline: string; description: string }; page: number };
+type Application = { id: string; name: string; email: string; phone: string; country: string; pathway: string; experience: string; story: string | null; scholarship_reason: string; motivation: string; goals: string; example: string; contribution: string; commitment: string; role: string; status: string; notes: string; created_at: number; selection_email_sent_at: number | null; details: string | null; decide_by: number | null; accepted_as: string | null; from_same_email: number; last_email: string | null };
+type ApplicationsData = { applications: Application[]; counts: { total: number; pending: number }; emailReady: boolean; settings: { headline: string; description: string }; page: number };
 
 function SelectionEmail({ row, onSaved }: { row: Application; onSaved: () => void }) {
   const [draft, setDraft] = useState<{ to: string; subject: string; body: string } | null>(null);
@@ -50,7 +52,7 @@ function SelectionEmail({ row, onSaved }: { row: Application; onSaved: () => voi
   );
 }
 
-function ReviewForm({ id, pathway, initialStatus, initialNotes, onSaved }: { id: string; pathway: string; initialStatus: string; initialNotes: string; onSaved: () => void }) {
+function ReviewForm({ id, pathway, current, initialStatus, initialNotes, onSaved }: { id: string; pathway: string; current: boolean; initialStatus: string; initialNotes: string; onSaved: () => void }) {
   const [status, setStatus] = useState(initialStatus);
   const [notes, setNotes] = useState(initialNotes);
   const [busy, setBusy] = useState(false);
@@ -64,7 +66,7 @@ function ReviewForm({ id, pathway, initialStatus, initialNotes, onSaved }: { id:
     <form onSubmit={save} className="review-form">
       <div className="select-field">
         <label id={'status-' + id}>Application status</label>
-        <Select value={status} onValueChange={setStatus}><SelectTrigger aria-labelledby={'status-' + id}><SelectValue /></SelectTrigger><SelectContent>{statuses.filter((s) => s !== 'scholarship_selected' || pathway === 'scholarship').map((s) => <SelectItem key={s} value={s}>{statusLabels[s]}</SelectItem>)}</SelectContent></Select>
+        <Select value={status} onValueChange={setStatus}><SelectTrigger aria-labelledby={'status-' + id}><SelectValue /></SelectTrigger><SelectContent>{(current ? [...new Set([...openStatuses, initialStatus])] : statuses.filter((s) => s !== 'scholarship_selected' || pathway === 'scholarship')).map((s) => <SelectItem key={s} value={s}>{statusLabels[s]}</SelectItem>)}</SelectContent></Select>
       </div>
       <label>Private notes<Textarea rows={3} maxLength={10000} value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Your thoughts, questions to follow up, decision." /></label>
       <div className="application-actions"><Button size="sm" disabled={busy} type="submit">{busy ? 'Saving…' : 'Save review'}</Button><span className="muted" role="status">{notice}</span></div>
@@ -72,7 +74,14 @@ function ReviewForm({ id, pathway, initialStatus, initialNotes, onSaved }: { id:
   );
 }
 
-function ApplicationRow({ row, onSaved }: { row: Application; onSaved: () => void }) {
+function ApplicationRow({ row, emailReady, onSaved }: { row: Application; emailReady: boolean; onSaved: () => void }) {
+  const [now] = useState(() => Date.now());
+  const details = row.details ? (JSON.parse(row.details) as Details) : null;
+  const waiting = !!details && openStatuses.includes(row.status), hoursLeft = Math.round((Number(row.decide_by) - now) / 3_600_000);
+  async function remove() {
+    if (!window.confirm(`Delete this application from ${row.name}? This cannot be undone. The copy in your Google Sheet stays until you delete it there.`)) return;
+    try { await api('/api/admin', { method: 'PATCH', body: JSON.stringify({ action: 'delete_application', id: row.id }) }); onSaved(); } catch (e) { window.alert(msg(e, 'Could not delete.')); }
+  }
   const legacy = !row.story;
   const answers: [string, string][] = legacy
     ? [['What they do', row.role], ...(row.scholarship_reason ? [['Scholarship reason', row.scholarship_reason] as [string, string]] : []), ['Motivation', row.motivation], ['Goals', row.goals], ['Example', row.example], ['Contribution', row.contribution], ['Weekly time', row.commitment]]
@@ -83,14 +92,19 @@ function ApplicationRow({ row, onSaved }: { row: Application; onSaved: () => voi
         <div>
           <strong>{row.name}</strong> <span className={`status-pill small status-app-${row.status}`}>{statusLabels[row.status] || row.status}</span>
           <div className="muted"><a href={'mailto:' + row.email}>{row.email}</a>{row.phone && <> · {row.phone}</>}{row.country && <> · {row.country}</>}</div>
-          <div className="muted">{pathwayLabel(row.pathway)} · {row.experience} · {when(row.created_at)}</div>
+          <div className="muted">{pathwayLabel(row.pathway)} · {row.experience} · {when(row.created_at)}{details && <> · {referenceOf(row.id)}</>}</div>
+          {waiting && <div className={hoursLeft < 0 ? 'due is-late' : 'due'}>{hoursLeft < 0 ? `Reply is ${-hoursLeft} hours late. Decide, or tell them you need more time.` : `Reply promised within ${hoursLeft} hours`}</div>}
+          {Number(row.from_same_email) > 1 && <div className="muted">{row.from_same_email} applications from this email</div>}
+          {row.last_email === 'failed' && <div className="due is-late">The last email to this person was not sent</div>}
         </div>
       </div>
       <details className="review-details">
         <summary>Read and review</summary>
-        {answers.map(([label, value]) => <div key={label}><h4>{label}</h4><p className="review-answer">{value || '—'}</p></div>)}
-        <ReviewForm id={row.id} pathway={row.pathway} initialStatus={row.status} initialNotes={row.notes} onSaved={onSaved} />
+        {details ? <ApplicationAnswers details={details} /> : answers.map(([label, value]) => <div key={label}><h4>{label}</h4><p className="review-answer">{value || '—'}</p></div>)}
+        {details && <DecisionBox id={row.id} status={row.status} acceptedAs={row.accepted_as} emailReady={emailReady} onSaved={onSaved} />}
+        <ReviewForm key={row.status} id={row.id} current={!!details} pathway={row.pathway} initialStatus={row.status} initialNotes={row.notes} onSaved={onSaved} />
         {row.pathway === 'scholarship' && row.status === 'scholarship_selected' && <SelectionEmail row={row} onSaved={onSaved} />}
+        <Button type="button" size="sm" variant="ghost" onClick={remove}><Trash2 size={14} /> Delete application</Button>
       </details>
     </article>
   );
@@ -101,17 +115,18 @@ function Applications({ sheetUrl, webhookConfigured }: { sheetUrl: string; webho
   const [total, setTotal] = useState(0);
   const [pending, setPending] = useState(0);
   const [page, setPage] = useState(0);
-  const [filter, setFilter] = useState('all');
+  const [filter, setFilter] = useState('open');
+  const [emailReady, setEmailReady] = useState(true);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
-  const load = useCallback(async (target = 0, pathway = 'all') => {
+  const load = useCallback(async (target = 0, pathway = 'open') => {
     setLoading(true); setError('');
     try {
       const d = await api<ApplicationsData>('/api/admin?page=' + target + '&pathway=' + encodeURIComponent(pathway));
-      setRows(d.applications); setTotal(d.counts.total); setPending(Number(d.counts.pending) || 0); setPage(target); setFilter(pathway);
+      setRows(d.applications); setTotal(d.counts.total); setPending(Number(d.counts.pending) || 0); setPage(target); setFilter(pathway); setEmailReady(d.emailReady);
     } catch (e) { setError(msg(e, 'Unable to load applications.')); } finally { setLoading(false); }
   }, []);
-  useEffect(() => { load(0, 'all'); }, [load]);
+  useEffect(() => { void Promise.resolve().then(() => load(0, 'open')); }, [load]);
   return (
     <div className="admin-card">
       <div className="admin-header">
@@ -122,18 +137,19 @@ function Applications({ sheetUrl, webhookConfigured }: { sheetUrl: string; webho
         </div>
       </div>
       {!webhookConfigured && <Notice kind="info">The n8n webhook is not connected yet (N8N_WEBHOOK_URL). Applications are saved here only.</Notice>}
+      {!emailReady && <Notice kind="error">No email service is connected, so applicants get no confirmation and you cannot send decisions.</Notice>}
       <div className="select-field narrow">
         <label id="filter-label">Show</label>
-        <Select value={filter} disabled={loading} onValueChange={(v) => load(0, v)}><SelectTrigger aria-labelledby="filter-label"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="all">All applications</SelectItem><SelectItem value="scholarship">Scholarships</SelectItem><SelectItem value="paid">Annual plan</SelectItem><SelectItem value="network">Earlier applications</SelectItem></SelectContent></Select>
+        <Select value={filter} disabled={loading} onValueChange={(v) => load(0, v)}><SelectTrigger aria-labelledby="filter-label"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="open">Waiting for a decision</SelectItem><SelectItem value="all">All applications</SelectItem><SelectItem value="scholarship">Scholarships</SelectItem><SelectItem value="paid">Annual plan</SelectItem><SelectItem value="unsure">Not sure yet</SelectItem><SelectItem value="network">Earlier applications</SelectItem></SelectContent></Select>
       </div>
-      {error ? <Notice kind="error">{error}</Notice> : loading ? <p className="muted">Loading…</p> : rows.length === 0 ? <p className="muted">No applications yet.</p> : rows.map((r) => <ApplicationRow key={r.id} row={r} onSaved={() => load(page, filter)} />)}
+      {error ? <Notice kind="error">{error}</Notice> : loading ? <p className="muted">Loading…</p> : rows.length === 0 ? <p className="muted">{filter === 'open' ? 'Nothing is waiting for a decision.' : 'No applications here yet.'}</p> : rows.map((r) => <ApplicationRow key={r.id} row={r} emailReady={emailReady} onSaved={() => load(page, filter)} />)}
       <div className="pagination"><Button size="sm" variant="outline" disabled={loading || page === 0} onClick={() => load(page - 1, filter)}>Previous</Button><span className="muted">Page {page + 1} of {Math.max(1, Math.ceil(total / 50))}</span><Button size="sm" variant="outline" disabled={loading || (page + 1) * 50 >= total} onClick={() => load(page + 1, filter)}>Next</Button></div>
     </div>
   );
 }
 
 /* ------------------------------------------------------------------ members (people + their application) */
-type MemberApplication = { id: string; pathway: string; experience: string; story: string | null; status: string; notes: string; created_at: number };
+type MemberApplication = { id: string; pathway: string; experience: string; story: string | null; status: string; notes: string; created_at: number; decided_by_email: number };
 type Member = { id: string; email: string; full_name: string; phone: string; country: string; status: 'pending' | 'approved' | 'blocked'; created_at: number; approved_at: number | null; last_login_at: number | null; application: MemberApplication | null };
 const memberStatus: Record<Member['status'], string> = { pending: 'Awaiting approval', approved: 'Approved', blocked: 'Paused' };
 
@@ -160,9 +176,9 @@ function MemberRow({ m, busy, onStatus, onReset, onSaved }: { m: Member; busy: b
       {a && (
         <details className="review-details">
           <summary>Read application and review</summary>
-          <h4>Why Agentix Squad, and what they will build</h4>
+          <h4>Application</h4>
           <p className="review-answer">{a.story || '—'}</p>
-          <ReviewForm id={a.id} pathway={a.pathway} initialStatus={a.status} initialNotes={a.notes} onSaved={onSaved} />
+          {a.decided_by_email ? <p className="muted">Decisions and emails for this person are under Applications.</p> : <ReviewForm id={a.id} current={false} pathway={a.pathway} initialStatus={a.status} initialNotes={a.notes} onSaved={onSaved} />}
         </details>
       )}
     </article>
@@ -190,7 +206,7 @@ function Members() {
   return (
     <div className="admin-card">
       <div className="admin-header">
-        <div><h2>Members</h2><span className="muted">Everyone who signed up, with their application. Approve to open the course area.</span></div>
+        <div><h2>Members</h2><span className="muted">People with a member account. New members appear here once you accept their application.</span></div>
         <div className="row-actions"><Input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search name, email, country" className="search" /><Button size="sm" variant="outline" onClick={load}>Refresh</Button></div>
       </div>
       {error && <Notice kind="error">{error}</Notice>}
@@ -198,7 +214,7 @@ function Members() {
       {loading ? <p className="muted">Loading…</p> : <>
         {pending.length > 0 && <><h3 className="group-title"><Users size={16} /> Awaiting approval · {pending.length}</h3>{pending.map(row)}</>}
         <h3 className="group-title">Approved and paused · {rest.length}</h3>
-        {rest.length === 0 && pending.length === 0 && <p className="muted">Nobody has signed up yet. New sign-ups appear here the moment they create an account on the website.</p>}
+        {rest.length === 0 && pending.length === 0 && <p className="muted">No members yet. Accept an application and the account appears here.</p>}
         {rest.map(row)}
       </>}
     </div>
@@ -368,7 +384,7 @@ function LmsSwitch({ initialOpen }: { initialOpen: boolean }) {
     <div className={open ? 'lms-switch is-open' : 'lms-switch'}>
       <div>
         <strong>{open ? <><DoorOpen size={16} /> Member area is open</> : <><DoorClosed size={16} /> Member area is closed · everyone is on the waitlist</>}</strong>
-        <span className="muted">{open ? 'Approved members can sign in and open the courses you have granted.' : 'Members can sign up and apply, but see a waitlist screen instead of courses. Approve people and add courses now; open when ready.'}</span>
+        <span className="muted">{open ? 'Approved members can sign in and open the courses you have granted.' : 'People can apply, and members see a waitlist screen instead of courses. Accept people and add courses now; open when ready.'}</span>
         {error && <Notice kind="error">{error}</Notice>}
       </div>
       <Button size="sm" className={open ? '' : 'primary-button'} variant={open ? 'outline' : 'default'} disabled={busy} onClick={toggle}>{busy ? 'Saving…' : open ? 'Close member area' : 'Open member area'}</Button>
@@ -381,13 +397,15 @@ export default function Admin({ sheetUrl, webhookConfigured, initialLmsOpen }: {
   return <>
     <div className="page-head"><div><div className="eyebrow">AGENTIX SQUAD / ADMIN</div><h1>Members, applications, <em>courses.</em></h1></div></div>
     <LmsSwitch initialOpen={initialLmsOpen} />
-    <Tabs defaultValue="members">
-      <TabsList><TabsTrigger value="members">Members</TabsTrigger><TabsTrigger value="applications">Applications</TabsTrigger><TabsTrigger value="courses">Courses</TabsTrigger><TabsTrigger value="homepage">Homepage</TabsTrigger></TabsList>
+    <Tabs defaultValue="applications">
+      <TabsList><TabsTrigger value="applications">Applications</TabsTrigger><TabsTrigger value="members">Members</TabsTrigger><TabsTrigger value="courses">Courses</TabsTrigger><TabsTrigger value="homepage">Homepage</TabsTrigger><TabsTrigger value="activity">Activity</TabsTrigger><TabsTrigger value="security">Security</TabsTrigger></TabsList>
       <TabsContent value="members"><Members /></TabsContent>
       <TabsContent value="applications"><Applications sheetUrl={sheetUrl} webhookConfigured={webhookConfigured} /></TabsContent>
       <TabsContent value="courses"><Courses /></TabsContent>
       <TabsContent value="homepage"><Homepage /></TabsContent>
+      <TabsContent value="activity"><Activity /></TabsContent>
+      <TabsContent value="security"><Security /></TabsContent>
     </Tabs>
-    <p className="muted small-print">Every applicant creates an account first, so Members is the full list. Approving a member opens the course area; granting access on a course unlocks its Drive link.</p>
+    <p className="muted small-print">Accepting a scholarship opens a member account. For the annual plan, open it once you have received the payment. Granting access on a course unlocks its Drive link.</p>
   </>;
 }

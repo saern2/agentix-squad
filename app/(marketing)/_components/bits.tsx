@@ -7,6 +7,12 @@ export function Fact({ id }: { id: FactId }) {
   return facts[id].value ? <>{fact(id)}</> : <mark className="m-verify">{fact(id)}</mark>;
 }
 
+/** The support address as a link, once confirmed. */
+export function SupportEmail() {
+  const email = facts.supportEmail.value as string | null;
+  return email ? <a className="m-mail" href={`mailto:${email}`}>{email}</a> : <Fact id="supportEmail" />;
+}
+
 /** Stands where proof will go. Staging only; production shows nothing. */
 export function ProofComing({ id }: { id: ProofId }) {
   if (!staging || hasProof(id)) return null;

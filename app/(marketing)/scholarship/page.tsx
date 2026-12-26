@@ -20,7 +20,7 @@ export default function Scholarship() {
     <section className="m-section" id="terms">
       <Head eyebrow="Scholarship terms" title="What you get," em="what you owe." />
       <dl className="m-week">
-        <div><dt>Coverage</dt><dd><Fact id="scholarshipCoverage" /></dd></div>
+        <div><dt>Coverage</dt><dd>It covers <Fact id="scholarshipCoverage" />.</dd></div>
         <div><dt>Length</dt><dd>{terms.scholarshipLength}</dd></div>
         <div><dt>Decision</dt><dd>By email, within <Fact id="reviewTime" />, from a person.</dd></div>
         <div><dt>Expected of you</dt><dd>What we expect of every member: take part, give feedback, finish things.</dd></div>

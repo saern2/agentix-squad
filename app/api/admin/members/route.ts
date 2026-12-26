@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { isAdmin, sameOrigin } from '@/lib/data';
 import { readJson, noStore } from '@/lib/request';
 import { listMembers, memberById, setMemberPassword, setMemberStatus } from '@/lib/members';
+import { audit } from '@/lib/audit';
 import { hashPassword, temporaryPassword } from '@/lib/member-session';
 
 export const runtime = 'nodejs';
@@ -26,10 +27,12 @@ export async function PATCH(request: Request) {
   if (!parsed.success) return Response.json({ error: 'Please check the values and try again.' }, { status: 400 });
   const d = parsed.data;
   try {
-    if (!await memberById(d.id)) return Response.json({ error: 'Member not found.' }, { status: 404 });
-    if (d.action === 'status') { await setMemberStatus(d.id, d.status); return Response.json({ ok: true }, noStore); }
+    const member = await memberById(d.id);
+    if (!member) return Response.json({ error: 'Member not found.' }, { status: 404 });
+    if (d.action === 'status') { await setMemberStatus(d.id, d.status); await audit('member.' + d.status, d.id, member.email); return Response.json({ ok: true }, noStore); }
     const password = temporaryPassword();
     await setMemberPassword(d.id, await hashPassword(password));
+    await audit('member.password_reset', d.id, member.email);
     // Shown once to the administrator, who passes it on. Signs the member out everywhere.
     return Response.json({ ok: true, password }, noStore);
   } catch (error) { console.error(error); return Response.json({ error: 'Your change could not be saved. Please retry.' }, { status: 503 }); }
